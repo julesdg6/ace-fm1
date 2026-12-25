@@ -20,11 +20,15 @@ class AceMusicClient:
         return resp.json()
     
     def list_songs(self) -> List[Dict[str, Any]]:
-        """List all songs in library."""
-        resp = self.session.get(f"{self.base_url}/api/library", timeout=10)
+        """List all songs in library.
+        
+        Note: Songs are at /api/sessions, not /api/library which returns workspaces/playlists.
+        """
+        resp = self.session.get(f"{self.base_url}/api/sessions", timeout=10)
         resp.raise_for_status()
         data = resp.json()
-        return data.get('songs', [])
+        # /api/sessions returns {'sessions': [...], 'more': bool}
+        return data.get('sessions', [])
     
     def get_song(self, song_id: str) -> Dict[str, Any]:
         """Get detailed information about a specific song."""
