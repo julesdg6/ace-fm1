@@ -1,7 +1,7 @@
 """ACE-Music connection component for Dear PyGui UI.
 
 Provides server connection management, song library browsing, and download functionality.
-Uses Dear PyGui's proper patterns to avoid context errors.
+Uses Dear PyGui's proper patterns to avoid context errors and provides interactive song selection.
 """
 import dearpygui.dearpygui as dpg
 from gui_dpg.theme import COLORS, SPACING, get_color
@@ -10,7 +10,7 @@ from gui_dpg.utils.ace_music_client import AceMusicClient
 
 
 class AceMusicConnection:
-    """Manages ACE-Music server connection and song library using DPG best practices."""
+    """Manages ACE-Music server connection and song library with interactive selection."""
     
     def __init__(self):
         self.client = None
@@ -38,13 +38,13 @@ class AceMusicConnection:
         
         dpg.add_spacer(height=SPACING['sm'])
         
-        # Status indicator - simple text that we can update safely
+        # Status indicator
         self.status_tag = f"{self.tag_prefix}_status_text"
         dpg.add_text("Not connected", tag=self.status_tag, color=get_color('text_secondary'))
         
         dpg.add_spacer(height=SPACING['lg'])
         
-        # Song library section - always present but initially empty
+        # Song library section
         create_section_header("Song Library", level=2)
         
         # Controls (initially disabled)
@@ -61,14 +61,22 @@ class AceMusicConnection:
         
         dpg.add_spacer(height=SPACING['md'])
         
-        # Song list area - simple text display for now
-        self.song_list_tag = f"{self.tag_prefix}_song_list"
-        dpg.add_text("Connect to server to load songs...", 
-                   tag=self.song_list_tag,
-                   color=get_color('text_disabled'))
+        # Interactive song selection using combo box
+        self.song_combo_tag = f"{self.tag_prefix}_song_combo"
+        dpg.add_combo(items=["Connect to server to load songs..."], 
+                     tag=self.song_combo_tag,
+                     width=-1,
+                     callback=self._on_song_selected)
+        
+        # Song details display
+        self.song_details_tag = f"{self.tag_prefix}_song_details"
+        dpg.add_text("Select a song to view details", 
+                   tag=self.song_details_tag,
+                   color=get_color('text_disabled'),
+                   wrap=-1)
     
     def _on_test_connection(self):
-        """Handle Test Connection button click - simplified to avoid context issues."""
+        """Handle Test Connection button click."""
         url = dpg.get_value(f"{self.tag_prefix}_url_input")
         
         if not url:
@@ -78,7 +86,7 @@ class AceMusicConnection:
         self._safe_update_status("Testing connection...", "info")
         
         try:
-            # Test connection (this is blocking but necessary)
+            # Test connection
             self.client = AceMusicClient(url)
             info = self.client.get_info()
             
@@ -88,7 +96,7 @@ class AceMusicConnection:
                 
                 # Enable controls and load songs
                 self._enable_controls()
-                self._load_songs_safely()
+                self._load_songs_interactively()
             else:
                 self.connected = False
                 readiness = info.get('readiness', 'unknown') if info else 'no response'
@@ -106,7 +114,7 @@ class AceMusicConnection:
             self._safe_update_status("Not connected to server", "warning")
             return
         
-        self._load_songs_safely()
+        self._load_songs_interactively()
     
     def _on_download_selected(self):
         """Handle Download Selected button click."""
@@ -126,14 +134,41 @@ class AceMusicConnection:
         self._safe_update_status(f"Would download: {title}", "info")
         print(f"✓ Download requested for: {title} (ID: {song_id})")
     
-    def _load_songs_safely(self):
-        """Load songs with proper error handling."""
+    def _on_song_selected(self, sender, app_data):
+        """Handle song selection from combo box."""
+        try:
+            # Find the selected song index based on the combo value
+            selected_text = dpg.get_value(self.song_combo_tag)
+            
+            for i, song in enumerate(self.songs):
+                # Create the same display format as in the combo
+                title = song.get('title', 'Unknown Title')
+                status = song.get('status', 'unknown')
+                duration = song.get('seconds', 0)
+                
+                # Format duration as MM:SS
+                minutes = int(duration // 60)
+                seconds = int(duration % 60)
+                duration_str = f"{minutes:02d}:{seconds:02d}"
+                
+                display_text = f"{i+1}. {title} ({status}, {duration_str})"
+                
+                if display_text == selected_text:
+                    self.selected_song_index = i
+                    self._update_song_details(song)
+                    break
+                    
+        except Exception as e:
+            print(f"[ACE-MUSIC] Error handling song selection: {e}")
+    
+    def _load_songs_interactively(self):
+        """Load songs and populate interactive selection."""
         if not self.client:
             return
         
         try:
             self.songs = self.client.list_songs()
-            self._update_song_display()
+            self._populate_song_combo()
             
             if self.songs:
                 self._safe_update_status(f"Loaded {len(self.songs)} songs", "success")
@@ -143,33 +178,76 @@ class AceMusicConnection:
         except Exception as e:
             self._safe_update_status(f"Error loading songs: {str(e)[:50]}...", "error")
             self.songs = []
-            self._update_song_display()
+            self._populate_song_combo()
     
-    def _update_song_display(self):
-        """Update the song list display safely."""
+    def _populate_song_combo(self):
+        """Populate the song selection combo box with proper titles."""
         try:
-            if not dpg.does_item_exist(self.song_list_tag):
+            if not dpg.does_item_exist(self.song_combo_tag):
                 return
-                
+            
             if self.songs:
-                # Show first few songs as text (simple approach)
-                song_text = f"Found {len(self.songs)} songs:\n"
-                for i, song in enumerate(self.songs[:5]):  # Show first 5
-                    title = song.get('title', 'Unknown')
+                # Create display items with proper titles and metadata
+                combo_items = []
+                for i, song in enumerate(self.songs):
+                    title = song.get('title', 'Unknown Title')
                     status = song.get('status', 'unknown')
-                    song_text += f"{i+1}. {title} ({status})\n"
-                
-                if len(self.songs) > 5:
-                    song_text += f"... and {len(self.songs) - 5} more songs"
+                    duration = song.get('seconds', 0)
                     
-                dpg.set_value(self.song_list_tag, song_text)
-                dpg.configure_item(self.song_list_tag, color=get_color('text_primary'))
+                    # Format duration as MM:SS
+                    minutes = int(duration // 60)
+                    seconds = int(duration % 60)
+                    duration_str = f"{minutes:02d}:{seconds:02d}"
+                    
+                    # Create informative display text
+                    display_text = f"{i+1}. {title} ({status}, {duration_str})"
+                    combo_items.append(display_text)
+                
+                dpg.configure_item(self.song_combo_tag, items=combo_items)
+                
+                # Reset selection and details
+                self.selected_song_index = -1
+                dpg.set_value(self.song_details_tag, "Select a song to view details")
+                dpg.configure_item(self.song_details_tag, color=get_color('text_disabled'))
             else:
-                dpg.set_value(self.song_list_tag, "No songs available on server")
-                dpg.configure_item(self.song_list_tag, color=get_color('text_disabled'))
+                dpg.configure_item(self.song_combo_tag, items=["No songs available"])
+                dpg.set_value(self.song_details_tag, "Connect to server to load songs")
+                dpg.configure_item(self.song_details_tag, color=get_color('text_disabled'))
                 
         except Exception as e:
-            print(f"[ACE-MUSIC] Error updating song display: {e}")
+            print(f"[ACE-MUSIC] Error populating song combo: {e}")
+    
+    def _update_song_details(self, song):
+        """Update the song details display with rich information."""
+        try:
+            if not dpg.does_item_exist(self.song_details_tag):
+                return
+            
+            title = song.get('title', 'Unknown Title')
+            status = song.get('status', 'unknown')
+            duration = song.get('seconds', 0)
+            workspace = song.get('workspace', 'default')
+            song_id = song.get('id', 'unknown')
+            
+            # Format duration
+            minutes = int(duration // 60)
+            seconds = int(duration % 60)
+            duration_str = f"{minutes:02d}:{seconds:02d}"
+            
+            # Create detailed information display
+            details_text = (
+                f"Title: {title}\n"
+                f"Status: {status}\n"
+                f"Duration: {duration_str}\n"
+                f"Workspace: {workspace}\n"
+                f"ID: {song_id[:8]}..."
+            )
+            
+            dpg.set_value(self.song_details_tag, details_text)
+            dpg.configure_item(self.song_details_tag, color=get_color('text_primary'))
+            
+        except Exception as e:
+            print(f"[ACE-MUSIC] Error updating song details: {e}")
     
     def _enable_controls(self):
         """Enable the refresh and download buttons."""
