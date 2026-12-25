@@ -2,6 +2,12 @@
 
 Convert ACE-Music ABC exports to MIDI files for FM-1 synthesizer firmwares, with playback and MCP server support.
 
+![Main Window](docs/screenshots/main-window.png)
+*GUI showing multi-track configuration with firmware settings*
+
+![Files Tab](docs/screenshots/files-tab.png)
+*File configuration tab for ABC input and MIDI output*
+
 ## Features
 
 - **ABC → MIDI conversion**: Parse ACE-Music's ABC notation exports and convert to firmware-targeted MIDI files
