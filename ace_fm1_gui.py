@@ -3,7 +3,8 @@
 ace-fm1 GUI: Configure MIDI routes and FM-1 settings for each track.
 
 A desktop application for managing ACE-Music → FM-1 workflows with visual 
-route configuration, per-track firmware settings, and MIDI monitoring.
+route configuration, per-track firmware settings, piano roll visualization,
+and direct ACE-Music API integration.
 """
 
 import tkinter as tk
@@ -19,6 +20,9 @@ import mido
 import sys
 sys.path.insert(0, str(Path(__file__).parent))
 from ace_fm1 import ABCParser, MIDIExporter, FIRMWARE_PROFILES
+from ace_music_client import AceMusicClient
+from piano_roll import PianoRollWidget
+from dark_theme import configure_dark_theme, DARK_THEME
 
 
 class TrackConfig:
@@ -68,12 +72,20 @@ class AceFM1GUI:
     def __init__(self):
         self.root = tk.Tk()
         self.root.title("ace-fm1 — ACE-Music to FM-1 Converter")
-        self.root.geometry("1200x800")
+        self.root.geometry("1400x900")
+        
+        # Apply dark theme
+        configure_dark_theme(self.root)
         
         # State
         self.tracks: List[TrackConfig] = [TrackConfig()]
         self.current_track_idx = 0
         self.config_file = Path.home() / ".ace-fm1-config.json"
+        
+        # ACE-Music client (configurable URL)
+        self.ace_url = tk.StringVar(value="http://localhost:23765")
+        self.ace_client = AceMusicClient(self.ace_url.get())
+        self.ace_songs = []
         
         # Load saved config
         self.load_config()
@@ -132,6 +144,16 @@ class AceFM1GUI:
         midi_tab = ttk.Frame(self.notebook)
         self.notebook.add(midi_tab, text="MIDI Monitor")
         self.build_midi_tab(midi_tab)
+        
+        # Tab 4: ACE-Music Connection
+        ace_tab = ttk.Frame(self.notebook)
+        self.notebook.add(ace_tab, text="ACE-Music")
+        self.build_ace_tab(ace_tab)
+        
+        # Tab 5: Piano Roll
+        piano_tab = ttk.Frame(self.notebook)
+        self.notebook.add(piano_tab, text="Piano Roll")
+        self.build_piano_roll_tab(piano_tab)
         
         # Right pane: Actions & Status
         right_frame = ttk.Frame(paned, width=250)
@@ -295,6 +317,168 @@ class AceFM1GUI:
         
         # Initialize ports
         self.refresh_midi_ports()
+    
+    def build_ace_tab(self, parent):
+        """Build ACE-Music connection tab."""
+        # Connection settings
+        conn_frame = ttk.LabelFrame(parent, text="ACE-Music Connection", padding=10)
+        conn_frame.pack(fill=tk.X, padx=10, pady=10)
+        
+        ttk.Label(conn_frame, text="Server URL:").grid(row=0, column=0, sticky=tk.W, pady=5)
+        url_entry = ttk.Entry(conn_frame, textvariable=self.ace_url, width=40)
+        url_entry.grid(row=0, column=1, sticky=tk.W, padx=5, pady=5)
+        
+        ttk.Button(conn_frame, text="Test Connection", command=self.test_ace_connection).grid(row=0, column=2, padx=5)
+        ttk.Button(conn_frame, text="Refresh Library", command=self.refresh_ace_library).grid(row=0, column=3, padx=5)
+        
+        # Connection status
+        self.ace_status_var = tk.StringVar(value="Not connected")
+        ttk.Label(conn_frame, textvariable=self.ace_status_var, foreground='gray').grid(row=1, column=0, columnspan=4, sticky=tk.W, pady=5)
+        
+        # Song library
+        lib_frame = ttk.LabelFrame(parent, text="Song Library", padding=10)
+        lib_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        
+        # Song list
+        self.ace_song_listbox = tk.Listbox(lib_frame, height=15)
+        self.ace_song_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        
+        scrollbar = ttk.Scrollbar(lib_frame, orient=tk.VERTICAL, command=self.ace_song_listbox.yview)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        self.ace_song_listbox.configure(yscrollcommand=scrollbar.set)
+        
+        # Action buttons
+        btn_frame = ttk.Frame(parent)
+        btn_frame.pack(fill=tk.X, padx=10, pady=5)
+        
+        ttk.Button(btn_frame, text="Download MIDI", command=self.download_ace_midi).pack(side=tk.LEFT, padx=2)
+        ttk.Button(btn_frame, text="Load to Current Track", command=self.load_ace_song_to_track).pack(side=tk.LEFT, padx=2)
+    
+    def build_piano_roll_tab(self, parent):
+        """Build piano roll visualization tab."""
+        # Piano roll widget
+        self.piano_roll = PianoRollWidget(parent)
+        self.piano_roll.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+        
+        # Control buttons
+        ctrl_frame = ttk.Frame(parent)
+        ctrl_frame.pack(fill=tk.X, padx=5, pady=5)
+        
+        ttk.Button(ctrl_frame, text="Load MIDI File...", command=self.load_piano_roll_file).pack(side=tk.LEFT, padx=2)
+        ttk.Button(ctrl_frame, text="Reload", command=self.reload_piano_roll).pack(side=tk.LEFT, padx=2)
+    
+    def test_ace_connection(self):
+        """Test connection to ACE-Music service."""
+        url = self.ace_url.get()
+        self.ace_client = AceMusicClient(url)
+        
+        def check():
+            try:
+                if self.ace_client.test_connection():
+                    self.root.after(0, lambda: self.ace_status_var.set("✓ Connected"))
+                    self.root.after(0, lambda: self.refresh_ace_library())
+                else:
+                    self.root.after(0, lambda: self.ace_status_var.set("✗ Service not ready"))
+            except Exception as e:
+                self.root.after(0, lambda: self.ace_status_var.set(f"✗ Error: {e}"))
+        
+        threading.Thread(target=check, daemon=True).start()
+    
+    def refresh_ace_library(self):
+        """Refresh song library from ACE-Music."""
+        def fetch():
+            try:
+                songs = self.ace_client.list_songs()
+                self.ace_songs = songs
+                
+                def update():
+                    self.ace_song_listbox.delete(0, tk.END)
+                    for song in songs:
+                        status = "✓" if song.get('status') == 'complete' else "⋯"
+                        title = song.get('caption', 'Untitled')[:50]
+                        duration = song.get('duration', 0)
+                        self.ace_song_listbox.insert(tk.END, f"{status} {title} ({duration}s)")
+                
+                self.root.after(0, update)
+            except Exception as e:
+                self.root.after(0, lambda: self.ace_status_var.set(f"✗ Error: {e}"))
+        
+        threading.Thread(target=fetch, daemon=True).start()
+    
+    def download_ace_midi(self):
+        """Download MIDI for selected song."""
+        selection = self.ace_song_listbox.curselection()
+        if not selection:
+            messagebox.showwarning("No Selection", "Please select a song from the library")
+            return
+        
+        song_idx = selection[0]
+        if song_idx >= len(self.ace_songs):
+            return
+        
+        song = self.ace_songs[song_idx]
+        song_id = song.get('id')
+        
+        # Ask for output path
+        filename = filedialog.asksaveasfilename(
+            title="Save MIDI As",
+            defaultextension=".mid",
+            filetypes=[("MIDI files", "*.mid"), ("All files", "*.*")]
+        )
+        
+        if filename:
+            output_path = Path(filename)
+            
+            def download():
+                try:
+                    # Request MIDI export
+                    self.ace_client.export_midi(song_id)
+                    time.sleep(2)  # Wait for processing
+                    
+                    # Download
+                    if self.ace_client.download_midi(song_id, output_path):
+                        self.root.after(0, lambda: messagebox.showinfo("Success", f"MIDI downloaded to {output_path}"))
+                        self.root.after(0, lambda: self.piano_roll.load_midi(output_path))
+                    else:
+                        self.root.after(0, lambda: messagebox.showerror("Error", "Failed to download MIDI"))
+                except Exception as e:
+                    self.root.after(0, lambda: messagebox.showerror("Error", str(e)))
+            
+            threading.Thread(target=download, daemon=True).start()
+    
+    def load_ace_song_to_track(self):
+        """Load selected ACE-Music song to current track."""
+        selection = self.ace_song_listbox.curselection()
+        if not selection:
+            messagebox.showwarning("No Selection", "Please select a song from the library")
+            return
+        
+        song_idx = selection[0]
+        if song_idx >= len(self.ace_songs):
+            return
+        
+        song = self.ace_songs[song_idx]
+        track = self.tracks[self.current_track_idx]
+        
+        # Update track with song info
+        track.name = song.get('caption', f"Track {self.current_track_idx + 1}")[:30]
+        self.update_track_list()
+        self.log_status(f"Loaded '{track.name}' from ACE-Music")
+    
+    def load_piano_roll_file(self):
+        """Load MIDI file for piano roll display."""
+        filename = filedialog.askopenfilename(
+            title="Select MIDI File",
+            filetypes=[("MIDI files", "*.mid *.midi"), ("All files", "*.*")]
+        )
+        if filename:
+            self.piano_roll.load_midi(filename)
+    
+    def reload_piano_roll(self):
+        """Reload current piano roll file."""
+        track = self.tracks[self.current_track_idx]
+        if track.midi_output and track.midi_output.exists():
+            self.piano_roll.load_midi(track.midi_output)
     
     def update_track_list(self):
         """Update the track listbox."""

@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""ACE-Music API client for ace-fm1."""
+
+import requests
+from typing import Optional, Dict, List, Any
+from pathlib import Path
+
+
+class AceMusicClient:
+    """Client for ACE-Music API."""
+    
+    def __init__(self, base_url: str = "http://localhost:23765"):
+        self.base_url = base_url.rstrip('/')
+        self.session = requests.Session()
+    
+    def get_info(self) -> Dict[str, Any]:
+        """Get service status and readiness."""
+        resp = self.session.get(f"{self.base_url}/api/info", timeout=10)
+        resp.raise_for_status()
+        return resp.json()
+    
+    def list_songs(self) -> List[Dict[str, Any]]:
+        """List all songs in library."""
+        resp = self.session.get(f"{self.base_url}/api/library", timeout=10)
+        resp.raise_for_status()
+        data = resp.json()
+        return data.get('songs', [])
+    
+    def get_song(self, song_id: str) -> Dict[str, Any]:
+        """Get detailed information about a specific song."""
+        resp = self.session.get(f"{self.base_url}/api/library/{song_id}", timeout=10)
+        resp.raise_for_status()
+        return resp.json()
+    
+    def get_song_status(self, song_id: str) -> Dict[str, Any]:
+        """Check song generation status."""
+        resp = self.session.get(f"{self.base_url}/api/sessions/{song_id}", timeout=10)
+        resp.raise_for_status()
+        return resp.json()
+    
+    def download_abc(self, song_id: str, output_path: Path) -> bool:
+        """Download ABC score for a song (requires CLI export)."""
+        # Note: ABC export is CLI-only, not HTTP API
+        # This would need to shell out to docker exec or similar
+        raise NotImplementedError("ABC export requires CLI access")
+    
+    def download_midi(self, song_id: str, output_path: Path) -> bool:
+        """Download MIDI file for a song."""
+        try:
+            resp = self.session.get(
+                f"{self.base_url}/api/sessions/{song_id}/midi/download",
+                timeout=30
+            )
+            resp.raise_for_status()
+            output_path.write_bytes(resp.content)
+            return True
+        except Exception as e:
+            print(f"Error downloading MIDI: {e}")
+            return False
+    
+    def download_flac(self, song_id: str, output_path: Path) -> bool:
+        """Download FLAC audio for a song."""
+        try:
+            resp = self.session.get(
+                f"{self.base_url}/api/sessions/{song_id}/flac",
+                timeout=60
+            )
+            resp.raise_for_status()
+            output_path.write_bytes(resp.content)
+            return True
+        except Exception as e:
+            print(f"Error downloading FLAC: {e}")
+            return False
+    
+    def export_midi(self, song_id: str) -> bool:
+        """Request MIDI extraction from generated song."""
+        try:
+            resp = self.session.post(
+                f"{self.base_url}/api/sessions/{song_id}/midi",
+                timeout=30
+            )
+            resp.raise_for_status()
+            return True
+        except Exception as e:
+            print(f"Error requesting MIDI export: {e}")
+            return False
+    
+    def test_connection(self) -> bool:
+        """Test connection to ACE-Music service."""
+        try:
+            info = self.get_info()
+            return info.get('readiness') == 'ready'
+        except Exception:
+            return False
