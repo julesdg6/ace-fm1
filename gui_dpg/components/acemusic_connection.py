@@ -86,7 +86,8 @@ class AceMusicConnection:
             self.client = AceMusicClient(url)
             info = self.client.get_info()
             
-            if info and info.get('ready'):
+            # Check if server is ready (field is 'readiness' with value 'ready')
+            if info and info.get('readiness') == 'ready':
                 self.connected = True
                 self._update_status(f"Connected to {url}", "success")
                 
@@ -95,7 +96,8 @@ class AceMusicConnection:
                 self._load_songs()
             else:
                 self.connected = False
-                self._update_status("Connection failed - server not ready", "error")
+                readiness = info.get('readiness', 'unknown') if info else 'no response'
+                self._update_status(f"Connection failed - server readiness: {readiness}", "error")
                 dpg.configure_item(self.library_section_tag, show=False)
                 
         except Exception as e:
