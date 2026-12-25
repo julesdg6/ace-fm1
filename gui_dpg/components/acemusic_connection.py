@@ -117,22 +117,50 @@ class AceMusicConnection:
         self._load_songs_interactively()
     
     def _on_download_selected(self):
-        """Handle Download Selected button click."""
+        """Handle Download Selected button click - actually download the song."""
         if self.selected_song_index < 0 or self.selected_song_index >= len(self.songs):
             self._safe_update_status("No song selected for download", "warning")
             return
         
         song = self.songs[self.selected_song_index]
         song_id = song.get('id')
+        title = song.get('title', 'Unknown')
         
         if not song_id:
             self._safe_update_status("Selected song has no valid ID", "error")
             return
         
-        # For now, just show what would be downloaded
-        title = song.get('title', 'Unknown')
-        self._safe_update_status(f"Would download: {title}", "info")
-        print(f"✓ Download requested for: {title} (ID: {song_id})")
+        # Create download path
+        from pathlib import Path
+        import time
+        
+        # Use a downloads directory in the user's home
+        downloads_dir = Path.home() / "Downloads" / "ace-fm1"
+        downloads_dir.mkdir(parents=True, exist_ok=True)
+        
+        # Create filename with timestamp to avoid conflicts
+        timestamp = int(time.time())
+        safe_title = "".join(c for c in title if c.isalnum() or c in (' ', '-', '_')).rstrip()
+        filename = f"{safe_title}_{timestamp}.flac"
+        output_path = downloads_dir / filename
+        
+        self._safe_update_status(f"Downloading '{title}' (this may take a moment)...", "info")
+        
+        try:
+            # Download FLAC audio file (the main audio format)
+            success = self.client.download_flac(song_id, output_path)
+            
+            if success:
+                file_size_mb = output_path.stat().st_size / (1024 * 1024)
+                self._safe_update_status(f"Downloaded '{title}' ({file_size_mb:.1f} MB)", "success")
+                print(f"✓ Successfully downloaded: {title} -> {output_path} ({file_size_mb:.1f} MB)")
+            else:
+                self._safe_update_status(f"Failed to download '{title}'", "error")
+                print(f"✗ Failed to download: {title}")
+                
+        except Exception as e:
+            self._safe_update_status(f"Download error: {str(e)[:50]}...", "error")
+            print(f"✗ Download error for {title}: {e}")
     
     def _on_song_selected(self, sender, app_data):
         """Handle song selection from combo box."""
