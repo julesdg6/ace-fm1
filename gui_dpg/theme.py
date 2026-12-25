@@ -132,7 +132,8 @@ def apply_dark_theme():
     """Apply the ACE-FM1 dark theme to Dear PyGui context.
     
     Call this after dpg.create_context() and before creating widgets.
-    Sets up all colors according to design system.
+    Sets up all colors according to design system with comprehensive
+    hover/active/focus states for accessibility.
     """
     import dearpygui.dearpygui as dpg
     
@@ -142,28 +143,47 @@ def apply_dark_theme():
             dpg.add_theme_color(dpg.mvThemeCol_WindowBg, get_color('background'))
             dpg.add_theme_color(dpg.mvThemeCol_ChildBg, get_color('surface_low'))
             
-            # Text colors
+            # Text colors with proper contrast ratios
             dpg.add_theme_color(dpg.mvThemeCol_Text, get_color('text_primary'))
             dpg.add_theme_color(dpg.mvThemeCol_TextDisabled, get_color('text_disabled'))
             
-            # Button colors
+            # Button colors - comprehensive state coverage
             dpg.add_theme_color(dpg.mvThemeCol_Button, get_color('accent_primary'))
-            dpg.add_theme_color(dpg.mvThemeCol_ButtonHovered, get_color('active'))
-            dpg.add_theme_color(dpg.mvThemeCol_ButtonActive, get_color('focus'))
+            dpg.add_theme_color(dpg.mvThemeCol_ButtonHovered, get_color('hover'))
+            dpg.add_theme_color(dpg.mvThemeCol_ButtonActive, get_color('active'))
             
-            # Input colors
+            # Input colors with hover/active states
             dpg.add_theme_color(dpg.mvThemeCol_FrameBg, get_color('surface_mid'))
             dpg.add_theme_color(dpg.mvThemeCol_FrameBgHovered, get_color('hover'))
             dpg.add_theme_color(dpg.mvThemeCol_FrameBgActive, get_color('active'))
             
-            # Borders
+            # Borders and separators
             dpg.add_theme_color(dpg.mvThemeCol_Border, get_color('border'))
             dpg.add_theme_color(dpg.mvThemeCol_Separator, get_color('divider'))
             
-            # Selection/highlight
+            # Selection/highlight states
             dpg.add_theme_color(dpg.mvThemeCol_Header, get_color('accent_primary'))
-            dpg.add_theme_color(dpg.mvThemeCol_HeaderHovered, get_color('active'))
-            dpg.add_theme_color(dpg.mvThemeCol_HeaderActive, get_color('focus'))
+            dpg.add_theme_color(dpg.mvThemeCol_HeaderHovered, get_color('hover'))
+            dpg.add_theme_color(dpg.mvThemeCol_HeaderActive, get_color('active'))
+            
+            # Check button and slider states
+            dpg.add_theme_color(dpg.mvThemeCol_CheckMark, get_color('accent_success'))
+            dpg.add_theme_color(dpg.mvThemeCol_SliderGrab, get_color('accent_primary'))
+            dpg.add_theme_color(dpg.mvThemeCol_SliderGrabActive, get_color('active'))
+            
+            # Tab states
+            dpg.add_theme_color(dpg.mvThemeCol_Tab, get_color('surface_mid'))
+            dpg.add_theme_color(dpg.mvThemeCol_TabHovered, get_color('hover'))
+            dpg.add_theme_color(dpg.mvThemeCol_TabActive, get_color('accent_primary'))
+            
+            # Scrollbar states
+            dpg.add_theme_color(dpg.mvThemeCol_ScrollbarBg, get_color('surface_low'))
+            dpg.add_theme_color(dpg.mvThemeCol_ScrollbarGrab, get_color('border'))
+            dpg.add_theme_color(dpg.mvThemeCol_ScrollbarGrabHovered, get_color('hover'))
+            dpg.add_theme_color(dpg.mvThemeCol_ScrollbarGrabActive, get_color('active'))
+            
+            # Modal window dim background
+            dpg.add_theme_color(dpg.mvThemeCol_ModalWindowDimBg, (0, 0, 0, 128))
     
     dpg.bind_theme(global_theme)
 
