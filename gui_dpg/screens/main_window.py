@@ -10,6 +10,7 @@ from gui_dpg.components.styling import (
     create_status_indicator, apply_component_styles
 )
 from gui_dpg.components.track_list import get_track_list, setup_track_list_callbacks
+from gui_dpg.components.acemusic_connection import get_ace_connection
 
 
 def create_main_window():
@@ -206,50 +207,11 @@ def _create_midi_monitor_tab():
 
 
 def _create_ace_music_tab():
-    """Create ACE-Music tab content with proper styling using component utilities."""
+    """Create ACE-Music tab content using AceMusicConnection component."""
     
-    # Section header using utility
-    create_section_header("ACE-Music Integration", level=1)
-    
-    # Server connection section with styled label
-    create_label("Server Connection:", secondary=True)
-    with dpg.group(horizontal=True):
-        dpg.add_input_text(tag="input_ace_url", 
-                          default_value="http://192.168.1.64:23766/", 
-                          width=-151,
-                          hint="Enter ACE-Music server URL...")
-        btn_test = "btn_test_ace"
-        dpg.add_button(label="Test Connection", tag=btn_test, width=145)
-        style_button(btn_test, variant="primary")
-    
-    dpg.add_spacer(height=SPACING['sm'])
-    
-    # Status indicator with styled component
-    with dpg.group(horizontal=True):
-        create_label("Status:", secondary=False)
-        create_status_indicator("Not connected", status_type="info")
-    
-    dpg.add_spacer(height=SPACING['lg'])
-    
-    # Song library section with styled header
-    create_section_header("Song Library", level=2)
-    
-    with dpg.child_window(tag="song_library_container", height=-181):
-        dpg.add_text("Connect to ACE-Music to load songs...", 
-                     tag="song_library_placeholder",
-                     color=get_color('text_disabled'))
-    
-    dpg.add_separator()
-    
-    # Library controls with styled buttons
-    with dpg.group(horizontal=True):
-        btn_refresh = "btn_refresh_ace_library"
-        dpg.add_button(label="Refresh Library", tag=btn_refresh, width=130)
-        style_button(btn_refresh, variant="secondary")
-        
-        btn_download = "btn_download_selected"
-        dpg.add_button(label="Download Selected", tag=btn_download, width=140)
-        style_button(btn_download, variant="primary")
+    # Use the AceMusicConnection component for full functionality
+    ace_connection = get_ace_connection()
+    ace_connection.create_widget()
 
 
 def _create_piano_roll_tab():
