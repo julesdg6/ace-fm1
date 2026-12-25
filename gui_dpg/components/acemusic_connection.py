@@ -38,9 +38,9 @@ class AceMusicConnection:
         
         dpg.add_spacer(height=SPACING['sm'])
         
-        # Status indicator
+        # Status indicator - make it wrap and have enough height for multi-line messages
         self.status_tag = f"{self.tag_prefix}_status_text"
-        dpg.add_text("Not connected", tag=self.status_tag, color=get_color('text_secondary'))
+        dpg.add_text("Not connected", tag=self.status_tag, color=get_color('text_secondary'), wrap=-1)
         
         dpg.add_spacer(height=SPACING['lg'])
         
