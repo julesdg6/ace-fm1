@@ -191,14 +191,14 @@ def _on_convert_all():
 
 
 def _on_play_current():
-    """Handle Play Current Track button click."""
+    """Handle Play Current Track button click - non-blocking with status feedback."""
     try:
         from gui_dpg.components.track_list import get_track_list
         
         track_list = get_track_list()
         
         if track_list.selected_index < 0:
-            print("⚠ No track selected for playback")
+            _set_playback_status("No track selected", "warning")
             return
         
         track = track_list.tracks[track_list.selected_index]
@@ -208,27 +208,55 @@ def _on_play_current():
         
         # Check if MIDI file exists
         if not Path(midi_path).exists():
-            print(f"⚠ MIDI file not found: {midi_path}")
-            print("💡 Import a song from ACE-Music first")
+            _set_playback_status(f"MIDI file not found: {midi_path}", "error")
             return
         
+        _set_playback_status(f"Playing: {track['name']}", "info")
         print(f"🎵 Playing: {track['name']} ({midi_path})")
         
-        # Use ace_fm1.py play functionality
+        # Run playback in a background thread so the GUI doesn't freeze
+        import threading
         import subprocess
         import sys
         
-        result = subprocess.run([
-            sys.executable, "ace_fm1.py", "play", midi_path
-        ], capture_output=True, text=True)
+        def play_thread():
+            try:
+                result = subprocess.run([
+                    sys.executable, "ace_fm1.py", "play", midi_path
+                ], capture_output=True, text=True)
+                
+                if result.returncode == 0:
+                    _set_playback_status(f"✅ Playback complete: {track['name']}", "success")
+                    print(f"✅ Playback finished: {result.stdout}")
+                else:
+                    _set_playback_status(f"❌ Playback error: {result.stderr[:60]}", "error")
+                    print(f"❌ Playback error: {result.stderr}")
+            except Exception as e:
+                _set_playback_status(f"❌ Playback error: {e}", "error")
         
-        if result.returncode == 0:
-            print(f"✅ Playback started: {result.stdout}")
-        else:
-            print(f"❌ Playback error: {result.stderr}")
+        thread = threading.Thread(target=play_thread, daemon=True)
+        thread.start()
             
     except Exception as e:
+        _set_playback_status(f"❌ Error: {e}", "error")
         print(f"❌ Playback error: {e}")
+
+
+def _set_playback_status(message: str, status_type: str = "info"):
+    """Update the playback status indicator in the Actions panel."""
+    try:
+        import dearpygui.dearpygui as dpg
+        if dpg.does_item_exist("playback_status_text"):
+            dpg.set_value("playback_status_text", message)
+            color_map = {
+                "success": get_color('accent_success'),
+                "error": get_color('accent_error'),
+                "warning": get_color('accent_warning'),
+                "info": get_color('text_secondary'),
+            }
+            dpg.configure_item("playback_status_text", color=color_map.get(status_type, get_color('text_secondary')))
+    except Exception:
+        pass  # Status widget may not exist yet during init
 
 
 def _on_analyze_current():
@@ -397,6 +425,10 @@ def create_actions_panel():
     btn_analyze = "btn_action_analyze"
     dpg.add_button(label="Analyze Current", tag=btn_analyze, width=-1, callback=_on_analyze_current)
     style_button(btn_analyze, variant="secondary")
+    dpg.add_spacer(height=SPACING['sm'])
+    
+    # Playback status indicator
+    dpg.add_text("Ready to play", tag="playback_status_text", color=get_color('text_secondary'))
     dpg.add_spacer(height=SPACING['lg'])
     
     # Configuration buttons with styled header
