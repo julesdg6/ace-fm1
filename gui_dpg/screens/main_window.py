@@ -11,6 +11,7 @@ from gui_dpg.components.styling import (
 )
 from gui_dpg.components.track_list import get_track_list, setup_track_list_callbacks
 from gui_dpg.components.acemusic_connection import get_ace_connection
+from gui_dpg.components.file_browser import get_file_browser, browse_for_file
 
 
 def create_main_window():
@@ -93,28 +94,46 @@ def _create_config_panel():
             _create_piano_roll_tab()
 
 
+def _on_browse_abc():
+    """Handle Browse ABC file button click."""
+    def on_file_selected(file_path):
+        dpg.set_value("input_abc_file", file_path)
+        print(f"✓ Selected ABC file: {file_path}")
+    
+    browse_for_file(file_filter="*.abc", callback=on_file_selected)
+
+
+def _on_browse_midi_output():
+    """Handle Browse MIDI output button click."""
+    def on_file_selected(file_path):
+        dpg.set_value("input_midi_output", file_path)
+        print(f"✓ Selected MIDI output path: {file_path}")
+    
+    browse_for_file(file_filter="*.mid", callback=on_file_selected)
+
+
 def _create_files_tab():
     """Create Files tab content with proper styling using component utilities."""
     
     # Section header using utility
     create_section_header("File Conversion", level=1)
     
-    # ABC Input file selection with styled label
+    # ABC Input file selection with styled label and browse button
     create_label("ABC Input File:", secondary=True)
     with dpg.group(horizontal=True):
         dpg.add_input_text(tag="input_abc_file", width=-101, hint="Select .abc file...")
         btn_tag = "btn_browse_abc"
-        dpg.add_button(label="Browse...", tag=btn_tag, width=95)
+        dpg.add_button(label="Browse...", tag=btn_tag, width=95, callback=_on_browse_abc)
         style_button(btn_tag, variant="secondary")
     
     dpg.add_spacer(height=SPACING['md'])
     
-    # MIDI Output file path with styled label
+    # MIDI Output file path with styled label and browse button
     create_label("MIDI Output File:", secondary=True)
     with dpg.group(horizontal=True):
         dpg.add_input_text(tag="input_midi_output", width=-101, hint="Output MIDI path...")
         btn_tag = "btn_browse_midi_out"
-        dpg.add_button(label="Browse...", tag=btn_tag, width=95)
+        dpg.add_button(label="Browse...", tag=btn_tag, width=95, callback=_on_browse_midi_output)
         style_button(btn_tag, variant="secondary")
     
     dpg.add_spacer(height=SPACING['lg'])
@@ -327,6 +346,10 @@ def run():
     
     # Create main window with three-panel layout
     create_main_window()
+    
+    # Create file browser dialog (hidden initially)
+    file_browser = get_file_browser()
+    file_browser.create_widget()
     
     # Apply global component styles after all elements created
     apply_component_styles()
