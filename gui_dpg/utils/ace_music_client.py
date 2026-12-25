@@ -42,11 +42,36 @@ class AceMusicClient:
         resp.raise_for_status()
         return resp.json()
     
+    def get_abc(self, song_id: str) -> Optional[str]:
+        """Fetch ABC notation for a song via POST /api/sessions/{id}/score.
+        
+        Returns the ABC text, or None if unavailable.
+        """
+        try:
+            resp = self.session.post(
+                f"{self.base_url}/api/sessions/{song_id}/score",
+                headers={"Content-Type": "application/json"},
+                json={},
+                timeout=30
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            return data.get('abc')
+        except Exception as e:
+            print(f"Error fetching ABC: {e}")
+            return None
+    
     def download_abc(self, song_id: str, output_path: Path) -> bool:
-        """Download ABC score for a song (requires CLI export)."""
-        # Note: ABC export is CLI-only, not HTTP API
-        # This would need to shell out to docker exec or similar
-        raise NotImplementedError("ABC export requires CLI access")
+        """Download ABC score for a song to a file."""
+        abc_text = self.get_abc(song_id)
+        if abc_text is None:
+            return False
+        try:
+            output_path.write_text(abc_text, encoding='utf-8')
+            return True
+        except Exception as e:
+            print(f"Error writing ABC file: {e}")
+            return False
     
     def download_midi(self, song_id: str, output_path: Path) -> bool:
         """Download MIDI file for a song."""

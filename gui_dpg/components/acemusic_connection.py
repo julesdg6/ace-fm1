@@ -118,9 +118,9 @@ class AceMusicConnection:
         self._load_songs_interactively()
     
     def _on_download_selected(self):
-        """Handle Download Selected button click - actually download the song."""
+        """Handle Download Selected button click - fetch ABC and convert to MIDI for FM-1."""
         if self.selected_song_index < 0 or self.selected_song_index >= len(self.songs):
-            self._safe_update_status("No song selected for download", "warning")
+            self._safe_update_status("No song selected", "warning")
             return
         
         song = self.songs[self.selected_song_index]
@@ -131,67 +131,91 @@ class AceMusicConnection:
             self._safe_update_status("Selected song has no valid ID", "error")
             return
         
-        # Create download path
-        from pathlib import Path
-        import time
-        
-        # Use a downloads directory in the user's home
-        downloads_dir = Path.home() / "Downloads" / "ace-fm1"
-        downloads_dir.mkdir(parents=True, exist_ok=True)
-        
-        # Create filename with timestamp to avoid conflicts
-        timestamp = int(time.time())
-        safe_title = "".join(c for c in title if c.isalnum() or c in (' ', '-', '_')).rstrip()
-        filename = f"{safe_title}_{timestamp}.flac"
-        output_path = downloads_dir / filename
-        
-        self._safe_update_status(f"Downloading '{title}' (this may take a moment)...", "info")
+        self._safe_update_status(f"Importing '{title}' from ACE-Music...", "info")
         
         try:
-            # Download FLAC audio file (the main audio format)
-            success = self.client.download_flac(song_id, output_path)
+            # Step 1: Fetch ABC notation from the server
+            abc_text = self.client.get_abc(song_id)
+            if not abc_text:
+                self._safe_update_status(f"❌ No ABC notation available for '{title}'", "error")
+                return
             
-            if success:
-                file_size_mb = output_path.stat().st_size / (1024 * 1024)
-                
-                # Add the downloaded file to the track list for playback
-                try:
-                    track_list = get_track_list()
-                    # Read the MIDI data from the downloaded file
-                    with open(output_path, 'rb') as f:
-                        midi_data = f.read()
-                    
-                    # Add to track list with the song title
-                    track_index = track_list.add_track(name=title, midi_data=midi_data)
-                    print(f"✓ Added '{title}' to track list (index {track_index})")
-                except Exception as e:
-                    print(f"⚠ Could not add to track list: {e}")
-                
-                # Show clear success message with full path and next steps
-                success_msg = f"✅ Downloaded '{title}' ({file_size_mb:.1f} MB)\n📁 Location: {output_path}\n💡 Added to track list - ready for FM-1 playback!"
-                self._safe_update_status(success_msg, "success")
-                print(f"✓ Successfully downloaded: {title}")
-                print(f"  File: {output_path}")
-                print(f"  Size: {file_size_mb:.1f} MB")
-                
-                # Also show in song details area for persistence
-                if dpg.does_item_exist(self.song_details_tag):
-                    details_text = (
-                        f"Title: {title}\n"
-                        f"Status: Downloaded ✅\n"
-                        f"File: {output_path.name}\n"
-                        f"Size: {file_size_mb:.1f} MB\n"
-                        f"Location: {output_path.parent}"
-                    )
-                    dpg.set_value(self.song_details_tag, details_text)
-                    dpg.configure_item(self.song_details_tag, color=get_color('accent_success'))
-            else:
-                self._safe_update_status(f"❌ Failed to download '{title}'", "error")
-                print(f"✗ Failed to download: {title}")
+            # Step 2: Save ABC file to downloads directory
+            from pathlib import Path
+            import time
+            
+            downloads_dir = Path.home() / "Downloads" / "ace-fm1"
+            downloads_dir.mkdir(parents=True, exist_ok=True)
+            
+            timestamp = int(time.time())
+            safe_title = "".join(c for c in title if c.isalnum() or c in (' ', '-', '_')).rstrip()
+            abc_path = downloads_dir / f"{safe_title}_{timestamp}.abc"
+            abc_path.write_text(abc_text, encoding='utf-8')
+            
+            # Step 3: Convert ABC to MIDI using the selected firmware
+            from ace_fm1 import ABCParser, MIDIExporter
+            
+            # Get firmware selection from the main window's combo
+            firmware_map = {
+                "stock (2ch)": "stock",
+                "felucca (1-4ch)": "felucca", 
+                "optimist (1-4ch)": "optimist",
+                "fm1open (1ch)": "fm1open"
+            }
+            
+            try:
+                firmware_label = dpg.get_value("combo_firmware")
+                firmware = firmware_map.get(firmware_label, "felucca")
+            except Exception:
+                firmware = "felucca"
+            
+            parser = ABCParser(abc_text)
+            notes = parser.extract_notes()
+            tempo = parser.get_tempo()
+            
+            exporter = MIDIExporter(firmware)
+            midi_file = downloads_dir / f"{safe_title}_{timestamp}.mid"
+            midi_obj = exporter.create_midi(notes, tempo, title)
+            exporter.save(midi_obj, midi_file)
+            
+            # Step 4: Add to track list for FM-1 playback
+            try:
+                track_list = get_track_list()
+                with open(midi_file, 'rb') as f:
+                    midi_bytes = f.read()
+                track_index = track_list.add_track(name=title, midi_data=midi_bytes)
+                print(f"✓ Added '{title}' to track list (index {track_index})")
+            except Exception as e:
+                print(f"⚠ Could not add to track list: {e}")
+            
+            # Step 5: Show success with full details
+            file_size_kb = midi_file.stat().st_size / 1024
+            success_msg = (
+                f"✅ Imported '{title}' from ACE-Music\n"
+                f"📁 ABC: {abc_path.name}\n"
+                f"🎹 MIDI: {midi_file.name} ({file_size_kb:.1f} KB, {firmware})\n"
+                f"💡 Added to track list - ready for FM-1 playback!"
+            )
+            self._safe_update_status(success_msg, "success")
+            
+            # Update song details panel
+            if dpg.does_item_exist(self.song_details_tag):
+                details_text = (
+                    f"Title: {title}\n"
+                    f"Status: Imported ✅\n"
+                    f"ABC: {abc_path.name}\n"
+                    f"MIDI: {midi_file.name}\n"
+                    f"Firmware: {firmware}\n"
+                    f"Location: {downloads_dir}"
+                )
+                dpg.set_value(self.song_details_tag, details_text)
+                dpg.configure_item(self.song_details_tag, color=get_color('accent_success'))
                 
         except Exception as e:
-            self._safe_update_status(f"Download error: {str(e)[:50]}...", "error")
-            print(f"✗ Download error for {title}: {e}")
+            self._safe_update_status(f"Import error: {str(e)[:80]}", "error")
+            print(f"✗ Import error for {title}: {e}")
+            import traceback
+            traceback.print_exc()
     
     def _on_song_selected(self, sender, app_data):
         """Handle song selection from combo box."""
