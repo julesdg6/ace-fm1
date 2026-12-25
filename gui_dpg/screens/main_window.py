@@ -13,6 +13,7 @@ from gui_dpg.components.track_list import get_track_list, setup_track_list_callb
 from gui_dpg.components.acemusic_connection import get_ace_connection
 from gui_dpg.components.file_browser import get_file_browser, browse_for_file
 from gui_dpg.components.midi_monitor import get_midi_monitor
+from gui_dpg.components.piano_roll import get_piano_roll
 
 
 def create_main_window():
@@ -206,54 +207,11 @@ def _create_ace_music_tab():
 
 
 def _create_piano_roll_tab():
-    """Create Piano Roll tab content with proper styling using component utilities."""
+    """Create Piano Roll tab content using PianoRoll component."""
     
-    # Section header using utility
-    create_section_header("Piano Roll Visualization", level=1)
-    
-    # Piano roll canvas area (GPU-accelerated in future issue #22)
-    with dpg.child_window(tag="piano_roll_canvas", height=-121):
-        dpg.add_text("Piano roll will render here with GPU acceleration...", 
-                     tag="piano_roll_placeholder",
-                     color=get_color('text_disabled'))
-    
-    dpg.add_separator()
-    
-    # Piano roll controls with styled buttons
-    with dpg.group(horizontal=True):
-        btn_download = "btn_download_midi"
-        dpg.add_button(label="Download MIDI", tag=btn_download, width=130)
-        style_button(btn_download, variant="primary")
-        
-        btn_low = "btn_low_to_track"
-        dpg.add_button(label="Low to Current Track", tag=btn_low, width=150)
-        style_button(btn_low, variant="secondary")
-        
-        btn_zoom_in = "btn_zoom_in"
-        dpg.add_button(label="Zoom In", tag=btn_zoom_in, width=80)
-        style_button(btn_zoom_in, variant="secondary")
-        
-        btn_zoom_out = "btn_zoom_out"
-        dpg.add_button(label="Zoom Out", tag=btn_zoom_out, width=85)
-        style_button(btn_zoom_out, variant="secondary")
-    
-    dpg.add_spacer(height=SPACING['sm'])
-    
-    # Playback controls placeholder with styled buttons
-    with dpg.group(horizontal=True):
-        btn_play = "btn_play_piano_roll"
-        dpg.add_button(label="▶ Play", tag=btn_play, width=70)
-        style_button(btn_play, variant="success")
-        
-        btn_pause = "btn_pause_piano_roll"
-        dpg.add_button(label="⏸ Pause", tag=btn_pause, width=75)
-        style_button(btn_pause, variant="warning")
-        
-        btn_stop = "btn_stop_piano_roll"
-        dpg.add_button(label="⏹ Stop", tag=btn_stop, width=70)
-        style_button(btn_stop, variant="error")
-        
-        create_label("Position: 0:00", secondary=True)
+    # Use the PianoRoll component for full functionality
+    piano_roll = get_piano_roll()
+    piano_roll.create_widget()
 
 
 def create_actions_panel():
