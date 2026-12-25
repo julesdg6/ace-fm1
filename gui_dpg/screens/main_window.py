@@ -12,6 +12,7 @@ from gui_dpg.components.styling import (
 from gui_dpg.components.track_list import get_track_list, setup_track_list_callbacks
 from gui_dpg.components.acemusic_connection import get_ace_connection
 from gui_dpg.components.file_browser import get_file_browser, browse_for_file
+from gui_dpg.components.midi_monitor import get_midi_monitor
 
 
 def create_main_window():
@@ -189,40 +190,11 @@ def _create_fm1_settings_tab():
 
 
 def _create_midi_monitor_tab():
-    """Create MIDI Monitor tab content with proper styling using component utilities."""
+    """Create MIDI Monitor tab content using MidiMonitor component."""
     
-    # Section header using utility
-    create_section_header("MIDI Activity Monitor", level=1)
-    
-    # Control buttons with styling
-    with dpg.group(horizontal=True):
-        btn_clear = "btn_clear_midi_log"
-        dpg.add_button(label="Clear Log", tag=btn_clear, width=100)
-        style_button(btn_clear, variant="secondary")
-        
-        btn_pause = "btn_pause_midi"
-        dpg.add_button(label="Pause Monitoring", tag=btn_pause, width=130)
-        style_button(btn_pause, variant="warning")
-        
-        create_status_indicator("Status: Active", status_type="success")
-    
-    dpg.add_spacer(height=SPACING['md'])
-    
-    # MIDI log display area with styled label
-    create_label("Activity Log:", secondary=True)
-    with dpg.child_window(tag="midi_log_container", height=-61):
-        dpg.add_text("No MIDI activity yet. Connect a device and start monitoring...", 
-                     tag="midi_log_placeholder",
-                     color=get_color('text_disabled'))
-    
-    dpg.add_separator()
-    
-    # MIDI output selection with styled label
-    create_label("MIDI Output Device:", secondary=True)
-    dpg.add_combo(items=["Midi Through Port-0", "No devices found"], 
-                  default_value="Midi Through Port-0", 
-                  tag="combo_midi_output", 
-                  width=-1)
+    # Use the MidiMonitor component for full functionality
+    midi_monitor = get_midi_monitor()
+    midi_monitor.create_widget()
 
 
 def _create_ace_music_tab():
