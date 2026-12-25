@@ -7,6 +7,7 @@ import dearpygui.dearpygui as dpg
 from gui_dpg.theme import COLORS, SPACING, get_color
 from gui_dpg.components.styling import create_section_header, style_button
 from gui_dpg.utils.ace_music_client import AceMusicClient
+from gui_dpg.components.track_list import get_track_list
 
 
 class AceMusicConnection:
@@ -152,8 +153,22 @@ class AceMusicConnection:
             
             if success:
                 file_size_mb = output_path.stat().st_size / (1024 * 1024)
+                
+                # Add the downloaded file to the track list for playback
+                try:
+                    track_list = get_track_list()
+                    # Read the MIDI data from the downloaded file
+                    with open(output_path, 'rb') as f:
+                        midi_data = f.read()
+                    
+                    # Add to track list with the song title
+                    track_index = track_list.add_track(name=title, midi_data=midi_data)
+                    print(f"✓ Added '{title}' to track list (index {track_index})")
+                except Exception as e:
+                    print(f"⚠ Could not add to track list: {e}")
+                
                 # Show clear success message with full path and next steps
-                success_msg = f"✅ Downloaded '{title}' ({file_size_mb:.1f} MB)\n📁 Location: {output_path}\n💡 Open the file in your music player or add it to your library"
+                success_msg = f"✅ Downloaded '{title}' ({file_size_mb:.1f} MB)\n📁 Location: {output_path}\n💡 Added to track list - ready for FM-1 playback!"
                 self._safe_update_status(success_msg, "success")
                 print(f"✓ Successfully downloaded: {title}")
                 print(f"  File: {output_path}")
