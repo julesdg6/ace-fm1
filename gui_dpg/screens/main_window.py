@@ -163,8 +163,7 @@ def _on_convert_all():
                 abc_content = track['midi_data'].decode('utf-8')
                 
                 # Parse ABC file
-                parser = ABCParser()
-                parser.parse_string(abc_content)
+                parser = ABCParser(abc_content)
                 
                 # Extract notes and tempo
                 notes = parser.extract_notes()
