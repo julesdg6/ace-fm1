@@ -1,18 +1,24 @@
 # ace-fm1
 
-Convert ACE-Music ABC exports to MIDI files for FM-1 synthesizer firmwares, with playback and MCP server support.
+Convert ACE-Music exports to MIDI files for FM-1 synthesizer firmwares, with direct API integration, piano roll visualization, and MCP server support.
 
-![Main Window](docs/screenshots/main-window.png)
-*GUI showing multi-track configuration with firmware settings*
+![Main Window](docs/screenshots/main-window-dark.png)
+*Dark theme GUI with multi-track configuration and firmware settings*
 
-![Files Tab](docs/screenshots/files-tab.png)
-*File configuration tab for ABC input and MIDI output*
+![ACE-Music Tab](docs/screenshots/ace-music-tab.png)
+*Direct ACE-Music integration — browse library and download MIDI*
+
+![Piano Roll](docs/screenshots/piano-roll-tab.png)
+*Visual piano roll display of loaded MIDI files*
 
 ## Features
 
+- **ACE-Music Integration**: Connect directly to your ACE-Music server, browse song library, and download MIDI files
 - **ABC → MIDI conversion**: Parse ACE-Music's ABC notation exports and convert to firmware-targeted MIDI files
 - **Firmware profiles**: Support for multiple FM-1 firmwares (stock, Felucca, Optimist, FM1 Open)
+- **Piano roll visualization**: Visual display of MIDI notes with piano keys and time markers
 - **MIDI playback**: Play converted MIDI files through system MIDI outputs
+- **Dark theme**: Modern dark interface throughout the application
 - **MCP server**: Run as a Model Context Protocol server for integration with AI tools
 
 ## Installation
@@ -77,7 +83,17 @@ The MCP server exposes these tools:
 
 ## ACE-Music Integration
 
-Export ABC from ACE-Music service:
+Connect directly to your ACE-Music server from the GUI:
+
+1. Launch ace-fm1 GUI
+2. Go to the **ACE-Music** tab
+3. Enter your server URL (default: `http://localhost:23765`)
+4. Click **Test Connection** then **Refresh Library**
+5. Select a song and click **Download MIDI** or **Load to Current Track**
+
+### CLI Export (Alternative)
+
+Export ABC from ACE-Music service via CLI:
 
 ```bash
 # Via CLI (on your server)
