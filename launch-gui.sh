@@ -1,5 +1,5 @@
 #!/bin/bash
-# Launch ace-fm1 GUI
+# Launch ace-fm1 GUI (Dear PyGui)
 
 cd "$(dirname "$0")"
 source .venv/bin/activate
@@ -7,5 +7,5 @@ source .venv/bin/activate
 # Set display if not set
 export DISPLAY="${DISPLAY:-:0}"
 
-# Run the GUI
-exec python3 ace_fm1_gui.py "$@"
+# Run the Dear PyGui UI
+exec python3 run_gui_dpg.py "$@"
