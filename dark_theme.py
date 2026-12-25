@@ -43,10 +43,10 @@ def configure_dark_theme(root):
     style.configure('TPanedwindow', background=bg, borderwidth=0)
     style.configure('Sash', background=border, sashthickness=3)
     
-    # Labels - larger fonts for readability
-    style.configure('TLabel', background=bg, foreground=fg, font=('TkDefaultFont', 12))
-    style.configure('Title.TLabel', background=bg, foreground=fg, font=('TkDefaultFont', 16, 'bold'))
-    style.configure('Header.TLabel', background=bg, foreground=fg, font=('TkDefaultFont', 14, 'bold'))
+    # Labels - much larger fonts for readability (minimum 14pt)
+    style.configure('TLabel', background=bg, foreground=fg, font=('TkDefaultFont', 14))
+    style.configure('Title.TLabel', background=bg, foreground=fg, font=('TkDefaultFont', 20, 'bold'))
+    style.configure('Header.TLabel', background=bg, foreground=fg, font=('TkDefaultFont', 18, 'bold'))
     
     # Buttons - larger with generous padding so text is never hidden
     style.configure('TButton', 
@@ -54,8 +54,8 @@ def configure_dark_theme(root):
                    foreground=fg,
                    borderwidth=1,
                    focuscolor=accent,
-                   padding=[16, 8],
-                   font=('TkDefaultFont', 12))
+                   padding=[20, 10],
+                   font=('TkDefaultFont', 14))
     style.map('TButton',
              background=[('active', accent)],
              foreground=[('active', '#e0e0e0')])
@@ -66,8 +66,8 @@ def configure_dark_theme(root):
                    foreground=fg,
                    insertcolor=fg,
                    borderwidth=1,
-                   padding=[10, 6],
-                   font=('TkDefaultFont', 12))
+                   padding=[12, 8],
+                   font=('TkDefaultFont', 14))
     
     # Spinboxes - larger
     style.configure('TSpinbox',
@@ -76,8 +76,8 @@ def configure_dark_theme(root):
                    insertcolor=fg,
                    arrowcolor=fg,
                    borderwidth=1,
-                   padding=[10, 6],
-                   font=('TkDefaultFont', 12))
+                   padding=[12, 8],
+                   font=('TkDefaultFont', 14))
     
     # Comboboxes - larger
     style.configure('TCombobox',
@@ -86,14 +86,14 @@ def configure_dark_theme(root):
                    background=bg_secondary,
                    arrowcolor=fg,
                    borderwidth=1,
-                   padding=[10, 6],
-                   font=('TkDefaultFont', 12))
+                   padding=[12, 8],
+                   font=('TkDefaultFont', 14))
     
     # Checkbuttons - larger
     style.configure('TCheckbutton',
                    background=bg,
                    foreground=fg,
-                   font=('TkDefaultFont', 12))
+                   font=('TkDefaultFont', 14))
     style.map('TCheckbutton',
              background=[('active', bg)])
     
@@ -101,11 +101,11 @@ def configure_dark_theme(root):
     style.configure('TRadiobutton',
                    background=bg,
                    foreground=fg,
-                   font=('TkDefaultFont', 12))
+                   font=('TkDefaultFont', 14))
     style.map('TRadiobutton',
              background=[('active', bg)])
     
-    # Notebook (tabs) - larger with more padding for readability
+    # Notebook (tabs) - much larger with more padding for readability
     style.configure('TNotebook',
                    background=bg,
                    borderwidth=0,
@@ -113,9 +113,9 @@ def configure_dark_theme(root):
     style.configure('TNotebook.Tab',
                    background=bg_secondary,
                    foreground=fg,
-                   padding=[20, 10],
+                   padding=[24, 12],
                    borderwidth=1,
-                   font=('TkDefaultFont', 12))
+                   font=('TkDefaultFont', 14))
     style.map('TNotebook.Tab',
              background=[('selected', bg)],
              foreground=[('selected', fg)])

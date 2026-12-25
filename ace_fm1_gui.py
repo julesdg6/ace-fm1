@@ -110,16 +110,17 @@ class AceFM1GUI:
         left_frame = ttk.Frame(paned, width=300)
         paned.add(left_frame, minsize=250)
         
-        ttk.Label(left_frame, text="Tracks", font=('TkDefaultFont', 16, 'bold')).pack(pady=5)
+        ttk.Label(left_frame, text="Tracks", font=('TkDefaultFont', 20, 'bold')).pack(pady=5)
         
-        # Track listbox - dark themed
+        # Track listbox - dark themed with larger font
         self.track_listbox = tk.Listbox(left_frame, height=20,
                                        bg=DARK_THEME['bg_secondary'],
                                        fg=DARK_THEME['fg'],
                                        selectbackground=DARK_THEME['accent'],
                                        selectforeground='#e0e0e0',
                                        relief=tk.FLAT,
-                                       borderwidth=1)
+                                       borderwidth=1,
+                                       font=('TkDefaultFont', 14))
         self.track_listbox.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
         self.track_listbox.bind('<<ListboxSelect>>', self.on_track_select)
         
@@ -168,7 +169,7 @@ class AceFM1GUI:
         right_frame = ttk.Frame(paned, width=250)
         paned.add(right_frame, minsize=200)
         
-        ttk.Label(right_frame, text="Actions", font=('TkDefaultFont', 16, 'bold')).pack(pady=5)
+        ttk.Label(right_frame, text="Actions", font=('TkDefaultFont', 20, 'bold')).pack(pady=5)
         
         # Action buttons
         actions_frame = ttk.Frame(right_frame)
@@ -184,14 +185,15 @@ class AceFM1GUI:
         ttk.Button(actions_frame, text="Load Config", command=self.load_config_dialog).pack(fill=tk.X, pady=2)
         
         # Status area
-        ttk.Label(right_frame, text="Status", font=('TkDefaultFont', 16, 'bold')).pack(pady=(20, 5))
+        ttk.Label(right_frame, text="Status", font=('TkDefaultFont', 20, 'bold')).pack(pady=(20, 5))
         
         self.status_text = tk.Text(right_frame, height=15, width=30, wrap=tk.WORD,
                                   bg=DARK_THEME['bg_secondary'],
                                   fg=DARK_THEME['fg'],
                                   insertbackground=DARK_THEME['fg'],
                                   relief=tk.FLAT,
-                                  borderwidth=1)
+                                  borderwidth=1,
+                                  font=('TkDefaultFont', 14))
         self.status_text.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
         
         # Menu bar
@@ -232,7 +234,7 @@ class AceFM1GUI:
     def build_file_tab(self, parent):
         """Build file configuration tab."""
         # ABC File selection
-        ttk.Label(parent, text="ABC Input File:", font=('TkDefaultFont', 12, 'bold')).pack(anchor=tk.W, padx=10, pady=(10, 5))
+        ttk.Label(parent, text="ABC Input File:", font=('TkDefaultFont', 14, 'bold')).pack(anchor=tk.W, padx=10, pady=(10, 5))
         
         abc_frame = ttk.Frame(parent)
         abc_frame.pack(fill=tk.X, padx=10, pady=5)
@@ -242,7 +244,7 @@ class AceFM1GUI:
         ttk.Button(abc_frame, text="Browse...", command=self.browse_abc).pack(side=tk.LEFT, padx=5)
         
         # MIDI Output selection
-        ttk.Label(parent, text="MIDI Output File:", font=('TkDefaultFont', 12, 'bold')).pack(anchor=tk.W, padx=10, pady=(20, 5))
+        ttk.Label(parent, text="MIDI Output File:", font=('TkDefaultFont', 14, 'bold')).pack(anchor=tk.W, padx=10, pady=(20, 5))
         
         midi_frame = ttk.Frame(parent)
         midi_frame.pack(fill=tk.X, padx=10, pady=5)
@@ -252,7 +254,7 @@ class AceFM1GUI:
         ttk.Button(midi_frame, text="Browse...", command=self.browse_midi).pack(side=tk.LEFT, padx=5)
         
         # Quick actions
-        ttk.Label(parent, text="Quick Actions:", font=('TkDefaultFont', 12, 'bold')).pack(anchor=tk.W, padx=10, pady=(20, 5))
+        ttk.Label(parent, text="Quick Actions:", font=('TkDefaultFont', 14, 'bold')).pack(anchor=tk.W, padx=10, pady=(20, 5))
         
         quick_frame = ttk.Frame(parent)
         quick_frame.pack(fill=tk.X, padx=10, pady=5)
@@ -263,7 +265,7 @@ class AceFM1GUI:
     def build_fm1_tab(self, parent):
         """Build FM-1 settings tab."""
         # Firmware selection
-        ttk.Label(parent, text="Firmware Target:", font=('TkDefaultFont', 12, 'bold')).pack(anchor=tk.W, padx=10, pady=(10, 5))
+        ttk.Label(parent, text="Firmware Target:", font=('TkDefaultFont', 14, 'bold')).pack(anchor=tk.W, padx=10, pady=(10, 5))
         
         self.firmware_var = tk.StringVar(value="stock")
         firmware_frame = ttk.Frame(parent)
@@ -309,13 +311,14 @@ class AceFM1GUI:
                                          fg=DARK_THEME['fg'],
                                          insertbackground=DARK_THEME['fg'],
                                          relief=tk.FLAT,
-                                         borderwidth=1)
+                                         borderwidth=1,
+                                         font=('TkDefaultFont', 14))
         self.firmware_info_text.pack(fill=tk.BOTH, expand=True)
         self.update_firmware_info()
     
     def build_midi_tab(self, parent):
         """Build MIDI monitor tab."""
-        ttk.Label(parent, text="MIDI Output Ports:", font=('TkDefaultFont', 12, 'bold')).pack(anchor=tk.W, padx=10, pady=(10, 5))
+        ttk.Label(parent, text="MIDI Output Ports:", font=('TkDefaultFont', 14, 'bold')).pack(anchor=tk.W, padx=10, pady=(10, 5))
         
         # Port selection
         port_frame = ttk.Frame(parent)
@@ -336,7 +339,7 @@ class AceFM1GUI:
         ttk.Button(control_frame, text="Stop Monitor", command=self.stop_monitor).pack(side=tk.LEFT, padx=5)
         
         # MIDI log
-        ttk.Label(parent, text="MIDI Activity Log:", font=('TkDefaultFont', 12, 'bold')).pack(anchor=tk.W, padx=10, pady=(10, 5))
+        ttk.Label(parent, text="MIDI Activity Log:", font=('TkDefaultFont', 14, 'bold')).pack(anchor=tk.W, padx=10, pady=(10, 5))
         
         log_frame = ttk.Frame(parent)
         log_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=5)
@@ -346,7 +349,8 @@ class AceFM1GUI:
                                fg=DARK_THEME['fg'],
                                insertbackground=DARK_THEME['fg'],
                                relief=tk.FLAT,
-                               borderwidth=1)
+                               borderwidth=1,
+                               font=('TkDefaultFont', 14))
         scrollbar = ttk.Scrollbar(log_frame, orient=tk.VERTICAL, command=self.midi_log.yview)
         self.midi_log.configure(yscrollcommand=scrollbar.set)
         
@@ -377,14 +381,15 @@ class AceFM1GUI:
         lib_frame = ttk.LabelFrame(parent, text="Song Library", padding=10)
         lib_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
         
-        # Song list - dark themed
+        # Song list - dark themed with larger font
         self.ace_song_listbox = tk.Listbox(lib_frame, height=15,
                                           bg=DARK_THEME['bg_secondary'],
                                           fg=DARK_THEME['fg'],
                                           selectbackground=DARK_THEME['accent'],
                                           selectforeground='#e0e0e0',
                                           relief=tk.FLAT,
-                                          borderwidth=1)
+                                          borderwidth=1,
+                                          font=('TkDefaultFont', 14))
         self.ace_song_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         
         scrollbar = ttk.Scrollbar(lib_frame, orient=tk.VERTICAL, command=self.ace_song_listbox.yview)
