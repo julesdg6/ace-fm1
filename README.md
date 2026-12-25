@@ -74,11 +74,11 @@ The MCP server exposes these tools:
 Export ABC from ACE-Music service:
 
 ```bash
-# Via CLI (on Unraid)
-docker exec ACE-Music-V1-Flash acemusic score <song-id> --format abc -o /tmp/song.abc
+# Via CLI (on your server)
+docker exec ace-music-container acemusic score song-id --format abc -o /tmp/song.abc
 
 # Or via API
-curl http://192.168.1.64:23765/api/sessions/<song-id>/score?format=abc > song.abc
+curl http://YOUR_SERVER_IP:23765/api/sessions/<song-id>/score?format=abc > song.abc
 ```
 
 Then convert:
@@ -116,8 +116,8 @@ The parser extracts instrumental melody lines and converts them to MIDI notes. V
 
 ```bash
 # Export Rome garage track from ACE-Music and convert
-ssh root@192.168.1.64 "docker exec ACE-Music-V1-Flash acemusic score 65aa9938 --format abc -o /tmp/rome.abc"
-scp root@192.168.1.64:/tmp/rome.abc .
+ssh root@YOUR_SERVER_IP "docker exec ace-music-container acemusic score 65aa9938 --format abc -o /tmp/rome.abc"
+scp root@YOUR_SERVER_IP:/tmp/rome.abc .
 python3 ace_fm1.py convert rome.abc --firmware optimist
 
 # Analyze the result

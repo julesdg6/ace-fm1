@@ -70,17 +70,17 @@ All 4 tests passing:
 
 1. **Generate song in ACE-Music:**
    ```bash
-   # Via SSH tunnel to Unraid
-   ssh -L 23765:127.0.0.1:23765 root@192.168.1.64
+   # Via SSH tunnel to your server
+   ssh -L 23765:127.0.0.1:23765 root@YOUR_SERVER_IP
    
    # Or use the API directly
-   curl http://192.168.1.64:23765/api/sessions -d '{"caption":"...", "lyrics":"..."}'
+   curl http://YOUR_SERVER_IP:23765/api/sessions -d '{"caption":"...", "lyrics":"..."}'
    ```
 
 2. **Export ABC score:**
    ```bash
-   docker exec ACE-Music-V1-Flash acemusic score <song-id> --format abc -o /tmp/song.abc
-   docker cp ACE-Music-V1-Flash:/tmp/song.abc .
+   docker exec ace-music-container acemusic score song-id --format abc -o /tmp/song.abc
+   docker cp ace-music-container:/tmp/song.abc .
    ```
 
 3. **Convert to MIDI:**
@@ -119,8 +119,8 @@ All 4 tests passing:
 
 ```bash
 # Export from ACE-Music (song ID: 65aa9938)
-ssh root@192.168.1.64 "docker exec ACE-Music-V1-Flash acemusic score 65aa9938 --format abc -o /tmp/rome.abc"
-scp root@192.168.1.64:/tmp/rome.abc .
+ssh root@YOUR_SERVER_IP "docker exec ace-music-container acemusic score 65aa9938 --format abc -o /tmp/rome.abc"
+scp root@YOUR_SERVER_IP:/tmp/rome.abc .
 
 # Convert for Optimist firmware
 python3 ace_fm1.py convert rome.abc --firmware optimist

@@ -103,8 +103,8 @@ System requirements:
 
 1. **Generate song in ACE-Music:**
    ```bash
-   # Via SSH tunnel to Unraid
-   ssh -L 23765:127.0.0.1:23765 root@192.168.1.64
+   # Via SSH tunnel to your server
+   ssh -L 23765:127.0.0.1:23765 root@YOUR_SERVER_IP
    
    # Use API or CLI to generate
    curl http://127.0.0.1:23765/api/sessions -d '{
@@ -116,8 +116,8 @@ System requirements:
 
 2. **Export ABC score:**
    ```bash
-   docker exec ACE-Music-V1-Flash acemusic score <song-id> --format abc -o /tmp/song.abc
-   docker cp ACE-Music-V1-Flash:/tmp/song.abc ~/ace-fm1/
+   docker exec ace-music-container acemusic score song-id --format abc -o /tmp/song.abc
+   docker cp ace-music-container:/tmp/song.abc ~/ace-fm1/
    ```
 
 3. **Convert with ace-fm1:**
@@ -249,7 +249,7 @@ fluidsynth -gi /usr/share/sounds/sf2/default-GM.sf2 &
 head -20 song.abc  # Should start with X:1
 
 # Check ACE-Music export
-docker exec ACE-Music-V1-Flash acemusic list
+docker exec ace-music-container acemusic list
 ```
 
 ## Performance
@@ -266,7 +266,7 @@ MIT — Free for personal and commercial use
 ## Credits
 
 Built as part of the Zynthian-rs ecosystem:
-- **ACE-Music**: AI music generation (Unraid container)
+- **ACE-Music**: AI music generation (your server container)
 - **FM-1 Firmware Wiki**: Hardware documentation
 - **mido**: MIDI library
 - **MCP SDK**: Model Context Protocol implementation
