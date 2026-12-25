@@ -1,11 +1,12 @@
 """ACE-Music connection component for Dear PyGui UI.
 
 Provides server connection management, song library browsing, and download functionality.
-Integrates with existing ace_music_client.py backend.
+Integrates with existing ace_music_client.py backend and loading indicators.
 """
 import dearpygui.dearpygui as dpg
 from gui_dpg.theme import COLORS, SPACING, get_color
 from gui_dpg.components.styling import create_section_header, style_button, create_status_indicator
+from gui_dpg.components.loading_indicators import get_loading_indicators
 from gui_dpg.utils.ace_music_client import AceMusicClient
 
 
@@ -131,9 +132,15 @@ class AceMusicConnection:
         print(f"✓ Would download song: {song.get('title')} (ID: {song_id})")
     
     def _load_songs(self):
-        """Load songs from ACE-Music server."""
+        """Load songs from ACE-Music server with loading indicator."""
         if not self.client:
             return
+        
+        # Show loading overlay
+        indicators = get_loading_indicators()
+        overlay_tag = "ace_loading_overlay"
+        indicators.create_loading_overlay(overlay_tag, "Loading song library...")
+        indicators.show_loading(overlay_tag)
         
         try:
             # Use the fixed API endpoint (/api/sessions)
@@ -151,6 +158,9 @@ class AceMusicConnection:
             self._update_status(f"Error loading songs: {str(e)}", "error")
             self.songs = []
             self._render_song_list()
+        finally:
+            # Always hide loading overlay
+            indicators.hide_loading(overlay_tag)
     
     def _render_song_list(self):
         """Render the song list in the UI."""
