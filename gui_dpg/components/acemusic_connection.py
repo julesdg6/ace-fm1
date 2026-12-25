@@ -91,19 +91,34 @@ class AceMusicConnection:
                 self.connected = True
                 self._update_status(f"Connected to {url}", "success")
                 
-                # Show library section and load songs
-                dpg.configure_item(self.library_section_tag, show=True)
-                self._load_songs()
+                # Show library section and load songs (with error handling for DPG context)
+                try:
+                    if dpg.does_item_exist(self.library_section_tag):
+                        dpg.configure_item(self.library_section_tag, show=True)
+                    self._load_songs()
+                except Exception as dpg_error:
+                    print(f"[ACE-MUSIC] UI update error (connection still successful): {dpg_error}")
+                    # Connection is still valid even if UI update fails
+                    self._load_songs()  # Try to load songs anyway
+                    
             else:
                 self.connected = False
                 readiness = info.get('readiness', 'unknown') if info else 'no response'
                 self._update_status(f"Connection failed - server readiness: {readiness}", "error")
-                dpg.configure_item(self.library_section_tag, show=False)
+                try:
+                    if dpg.does_item_exist(self.library_section_tag):
+                        dpg.configure_item(self.library_section_tag, show=False)
+                except Exception:
+                    pass  # Ignore UI errors for failed connections
                 
         except Exception as e:
             self.connected = False
             self._update_status(f"Connection error: {str(e)}", "error")
-            dpg.configure_item(self.library_section_tag, show=False)
+            try:
+                if dpg.does_item_exist(self.library_section_tag):
+                    dpg.configure_item(self.library_section_tag, show=False)
+            except Exception:
+                pass  # Ignore UI cleanup errors
     
     def _on_refresh_library(self):
         """Handle Refresh Library button click."""
