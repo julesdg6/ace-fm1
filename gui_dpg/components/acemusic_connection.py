@@ -152,10 +152,26 @@ class AceMusicConnection:
             
             if success:
                 file_size_mb = output_path.stat().st_size / (1024 * 1024)
-                self._safe_update_status(f"Downloaded '{title}' ({file_size_mb:.1f} MB)", "success")
-                print(f"✓ Successfully downloaded: {title} -> {output_path} ({file_size_mb:.1f} MB)")
+                # Show clear success message with full path and next steps
+                success_msg = f"✅ Downloaded '{title}' ({file_size_mb:.1f} MB)\n📁 Location: {output_path}\n💡 Open the file in your music player or add it to your library"
+                self._safe_update_status(success_msg, "success")
+                print(f"✓ Successfully downloaded: {title}")
+                print(f"  File: {output_path}")
+                print(f"  Size: {file_size_mb:.1f} MB")
+                
+                # Also show in song details area for persistence
+                if dpg.does_item_exist(self.song_details_tag):
+                    details_text = (
+                        f"Title: {title}\n"
+                        f"Status: Downloaded ✅\n"
+                        f"File: {output_path.name}\n"
+                        f"Size: {file_size_mb:.1f} MB\n"
+                        f"Location: {output_path.parent}"
+                    )
+                    dpg.set_value(self.song_details_tag, details_text)
+                    dpg.configure_item(self.song_details_tag, color=get_color('accent_success'))
             else:
-                self._safe_update_status(f"Failed to download '{title}'", "error")
+                self._safe_update_status(f"❌ Failed to download '{title}'", "error")
                 print(f"✗ Failed to download: {title}")
                 
         except Exception as e:
