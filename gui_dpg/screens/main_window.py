@@ -4,6 +4,7 @@ Implements the three-panel layout: Tracks | Config | Actions
 Following design system from gui_dpg.theme and component styling utilities
 """
 import dearpygui.dearpygui as dpg
+from pathlib import Path
 from gui_dpg.theme import COLORS, FONTS, SPACING, get_color, apply_dark_theme
 from gui_dpg.components.styling import (
     style_button, create_section_header, create_label, 
@@ -101,6 +102,24 @@ def _on_browse_abc():
     def on_file_selected(file_path):
         dpg.set_value("input_abc_file", file_path)
         print(f"✓ Selected ABC file: {file_path}")
+        
+        # Add the ABC file to the track list for conversion
+        try:
+            from gui_dpg.components.track_list import get_track_list
+            track_list = get_track_list()
+            
+            # Read the ABC file content
+            with open(file_path, 'r') as f:
+                abc_content = f.read()
+            
+            # Add to track list with the filename as name
+            import os
+            track_name = os.path.basename(file_path)
+            track_index = track_list.add_track(name=track_name, midi_data=abc_content.encode('utf-8'))
+            print(f"✓ Added '{track_name}' to track list (index {track_index})")
+            
+        except Exception as e:
+            print(f"⚠ Could not add to track list: {e}")
     
     browse_for_file(file_filter="*.abc", callback=on_file_selected)
 
@@ -112,6 +131,142 @@ def _on_browse_midi_output():
         print(f"✓ Selected MIDI output path: {file_path}")
     
     browse_for_file(file_filter="*.mid", callback=on_file_selected)
+
+
+def _on_convert_all():
+    """Handle Convert All Tracks button click - convert ABC files to MIDI."""
+    try:
+        from gui_dpg.components.track_list import get_track_list
+        from ace_fm1 import ABCParser, MIDIExporter
+        
+        track_list = get_track_list()
+        
+        if not track_list.tracks:
+            print("⚠ No tracks to convert")
+            return
+        
+        # Get firmware selection
+        firmware_combo = dpg.get_value("combo_firmware")
+        firmware_map = {
+            "stock (2ch)": "stock",
+            "felucca (1-4ch)": "felucca", 
+            "optimist (1-4ch)": "optimist",
+            "fm1open (1ch)": "fm1open"
+        }
+        firmware = firmware_map.get(firmware_combo, "stock")
+        
+        print(f"🔄 Converting {len(track_list.tracks)} tracks to MIDI ({firmware} firmware)")
+        
+        for i, track in enumerate(track_list.tracks):
+            try:
+                # Decode ABC content from track data
+                abc_content = track['midi_data'].decode('utf-8')
+                
+                # Parse ABC file
+                parser = ABCParser()
+                parser.parse_string(abc_content)
+                
+                # Extract notes and tempo
+                notes = parser.extract_notes()
+                tempo = parser.get_tempo()
+                
+                # Create MIDI exporter for selected firmware
+                exporter = MIDIExporter(firmware=firmware)
+                
+                # Convert to MIDI
+                midi_file = exporter.create_midi(notes, tempo, title=track['name'])
+                
+                # Save MIDI file
+                output_path = f"{track['name']}.mid"
+                exporter.save(midi_file, Path(output_path))
+                
+                print(f"✓ Converted '{track['name']}' -> {output_path}")
+                
+            except Exception as e:
+                print(f"❌ Error converting '{track['name']}': {e}")
+        
+        print("✅ Conversion complete!")
+        
+    except Exception as e:
+        print(f"❌ Conversion error: {e}")
+
+
+def _on_play_current():
+    """Handle Play Current Track button click."""
+    try:
+        from gui_dpg.components.track_list import get_track_list
+        
+        track_list = get_track_list()
+        
+        if track_list.selected_index < 0:
+            print("⚠ No track selected for playback")
+            return
+        
+        track = track_list.tracks[track_list.selected_index]
+        midi_path = f"{track['name']}.mid"
+        
+        # Check if MIDI file exists
+        if not Path(midi_path).exists():
+            print(f"⚠ MIDI file not found: {midi_path}")
+            print("💡 Convert the ABC file to MIDI first")
+            return
+        
+        print(f"🎵 Playing: {track['name']} ({midi_path})")
+        
+        # Use ace_fm1.py play functionality
+        import subprocess
+        import sys
+        
+        result = subprocess.run([
+            sys.executable, "ace_fm1.py", "play", midi_path
+        ], capture_output=True, text=True)
+        
+        if result.returncode == 0:
+            print(f"✅ Playback started: {result.stdout}")
+        else:
+            print(f"❌ Playback error: {result.stderr}")
+        
+    except Exception as e:
+        print(f"❌ Playback error: {e}")
+
+
+def _on_analyze_current():
+    """Handle Analyze Current button click."""
+    try:
+        from gui_dpg.components.track_list import get_track_list
+        
+        track_list = get_track_list()
+        
+        if track_list.selected_index < 0:
+            print("⚠ No track selected for analysis")
+            return
+        
+        track = track_list.tracks[track_list.selected_index]
+        midi_path = f"{track['name']}.mid"
+        
+        # Check if MIDI file exists
+        if not Path(midi_path).exists():
+            print(f"⚠ MIDI file not found: {midi_path}")
+            print("💡 Convert the ABC file to MIDI first")
+            return
+        
+        print(f"🔍 Analyzing: {track['name']} ({midi_path})")
+        
+        # Use ace_fm1.py analyze functionality
+        import subprocess
+        import sys
+        
+        result = subprocess.run([
+            sys.executable, "ace_fm1.py", "play", midi_path, "--analyze"
+        ], capture_output=True, text=True)
+        
+        if result.returncode == 0:
+            print(f"✅ Analysis complete:\n{result.stdout}")
+        else:
+            print(f"❌ Analysis error: {result.stderr}")
+        
+    except Exception as e:
+        print(f"❌ Analysis error: {e}")
 
 
 def _create_files_tab():
@@ -145,7 +300,7 @@ def _create_files_tab():
     
     with dpg.group(horizontal=True):
         btn_convert = "btn_convert_all"
-        dpg.add_button(label="Convert All Tracks", tag=btn_convert, width=150)
+        dpg.add_button(label="Convert All Tracks", tag=btn_convert, width=150, callback=_on_convert_all)
         style_button(btn_convert, variant="primary")
         
         btn_clear = "btn_clear_files"
@@ -229,17 +384,17 @@ def create_actions_panel():
     create_section_header("Actions", level=1)
     
     btn_convert = "btn_action_convert"
-    dpg.add_button(label="Convert All Tracks", tag=btn_convert, width=-1)
+    dpg.add_button(label="Convert All Tracks", tag=btn_convert, width=-1, callback=_on_convert_all)
     style_button(btn_convert, variant="primary")
     dpg.add_spacer(height=SPACING['sm'])
     
     btn_play = "btn_action_play"
-    dpg.add_button(label="Play Current Track", tag=btn_play, width=-1)
+    dpg.add_button(label="Play Current Track", tag=btn_play, width=-1, callback=_on_play_current)
     style_button(btn_play, variant="success")
     dpg.add_spacer(height=SPACING['sm'])
     
     btn_analyze = "btn_action_analyze"
-    dpg.add_button(label="Analyze Current", tag=btn_analyze, width=-1)
+    dpg.add_button(label="Analyze Current", tag=btn_analyze, width=-1, callback=_on_analyze_current)
     style_button(btn_analyze, variant="secondary")
     dpg.add_spacer(height=SPACING['lg'])
     
