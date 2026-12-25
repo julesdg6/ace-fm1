@@ -39,9 +39,9 @@ class AceMusicConnection:
         
         dpg.add_spacer(height=SPACING['sm'])
         
-        # Status indicator
-        with dpg.group(horizontal=True):
-            create_status_indicator("Not connected", status_type="info")
+        # Status indicator with tag for updates
+        self.status_tag = f"{self.tag_prefix}_status_text"
+        dpg.add_text("Not connected", tag=self.status_tag, color=get_color('text_secondary'))
         
         dpg.add_spacer(height=SPACING['lg'])
         
@@ -197,14 +197,12 @@ class AceMusicConnection:
             dpg.set_value(f"{self.tag_prefix}_song_count", f"{len(self.songs)} songs loaded")
     
     def _update_status(self, message: str, status_type: str = "info"):
-        """Update the connection status indicator.
+        """Update the connection status indicator in the UI.
         
         Args:
             message: Status message to display
             status_type: Type of status ('info', 'success', 'warning', 'error')
         """
-        # In a full implementation, this would update a specific status text element
-        # For now, we'll use print statements and could be enhanced with proper UI updates
         color_map = {
             'info': get_color('text_secondary'),
             'success': get_color('accent_success'),
@@ -212,7 +210,15 @@ class AceMusicConnection:
             'error': get_color('accent_error'),
         }
         
-        # This is a placeholder - in real implementation, update actual UI element
+        # Update the actual UI element if it exists
+        try:
+            if hasattr(self, 'status_tag') and dpg.does_item_exist(self.status_tag):
+                dpg.set_value(self.status_tag, message)
+                dpg.configure_item(self.status_tag, color=color_map.get(status_type, get_color('text_secondary')))
+        except Exception as e:
+            print(f"[ACE-MUSIC] Failed to update status UI: {e}")
+        
+        # Also print for debugging
         print(f"[ACE-MUSIC] {message}")
     
     def select_song(self, index: int):
