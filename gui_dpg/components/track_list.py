@@ -88,12 +88,13 @@ class TrackList:
             if i < len(self.tracks) - 1:
                 dpg.add_separator()
     
-    def add_track(self, name: str = None, midi_data: bytes = None):
+    def add_track(self, name: str = None, midi_data: bytes = None, midi_path: str = None):
         """Add a new track to the list.
         
         Args:
             name: Optional track name (defaults to 'Track N')
             midi_data: Optional MIDI file data
+            midi_path: Optional path to MIDI file on disk
             
         Returns:
             Index of added track
@@ -104,6 +105,7 @@ class TrackList:
         track = {
             'name': name,
             'midi_data': midi_data,
+            'midi_path': midi_path,
             'status': 'ready',
             'index': len(self.tracks)
         }

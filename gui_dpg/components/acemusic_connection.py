@@ -183,7 +183,7 @@ class AceMusicConnection:
                 track_list = get_track_list()
                 with open(midi_file, 'rb') as f:
                     midi_bytes = f.read()
-                track_index = track_list.add_track(name=title, midi_data=midi_bytes)
+                track_index = track_list.add_track(name=title, midi_data=midi_bytes, midi_path=str(midi_file))
                 print(f"✓ Added '{title}' to track list (index {track_index})")
             except Exception as e:
                 print(f"⚠ Could not add to track list: {e}")

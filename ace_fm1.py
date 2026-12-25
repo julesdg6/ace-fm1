@@ -236,30 +236,40 @@ class MIDIPlayer:
         self.output = None
 
     def play(self, midi_path: Path, tempo_override: Optional[int] = None):
-        """Play a MIDI file."""
+        """Play a MIDI file to the FM-1 via its MIDI output port."""
         print(f"Playing: {midi_path}")
         
-        # Try to find available MIDI output ports
+        # Find available MIDI output ports
         outputs = mido.get_output_names()
         
         if not outputs:
             print("No MIDI output ports found.")
             print("Available options:")
-            print("  1. Install a virtual MIDI synth (e.g., fluidsynth, timidity)")
-            print("  2. Use --dump flag to just analyze the file")
+            print("  1. Connect the FM-1 via USB/MIDI interface")
+            print("  2. Install a virtual MIDI synth (e.g., fluidsynth, timidity)")
+            print("  3. Use --analyze flag to just inspect the file")
             return
         
-        # Use first available output or let user choose
-        port_name = outputs[0]
+        # Prefer FM-1 ports (Felucca, FM-1, etc), fall back to first available
+        port_name = None
+        for name in outputs:
+            if any(kw in name.lower() for kw in ['felucca', 'fm-1', 'fm1', 'optimist']):
+                port_name = name
+                break
+        if port_name is None:
+            port_name = outputs[0]
+        
         print(f"Using MIDI output: {port_name}")
         
         try:
-            self.output = mido.MidiFile(midi_path)
+            midi = mido.MidiFile(midi_path)
             
-            with mido.open_ioinfo(port_name) as io:
-                for message in self.output.play():
-                    io.write(message.bytes())
+            with mido.open_output(port_name) as out:
+                for message in midi.play():
+                    out.send(message)
                     
+            print("✅ Playback complete")
+            
         except Exception as e:
             print(f"Playback error: {e}")
 

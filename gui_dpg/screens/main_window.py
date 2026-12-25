@@ -202,12 +202,14 @@ def _on_play_current():
             return
         
         track = track_list.tracks[track_list.selected_index]
-        midi_path = f"{track['name']}.mid"
+        
+        # Use stored midi_path if available, otherwise fall back to name.mid in CWD
+        midi_path = track.get('midi_path') or f"{track['name']}.mid"
         
         # Check if MIDI file exists
         if not Path(midi_path).exists():
             print(f"⚠ MIDI file not found: {midi_path}")
-            print("💡 Convert the ABC file to MIDI first")
+            print("💡 Import a song from ACE-Music first")
             return
         
         print(f"🎵 Playing: {track['name']} ({midi_path})")
@@ -224,7 +226,7 @@ def _on_play_current():
             print(f"✅ Playback started: {result.stdout}")
         else:
             print(f"❌ Playback error: {result.stderr}")
-        
+            
     except Exception as e:
         print(f"❌ Playback error: {e}")
 
