@@ -99,18 +99,27 @@ class AceFM1GUI:
     
     def build_ui(self):
         """Build the main UI."""
-        # Main container with panes
-        paned = tk.PanedWindow(self.root, orient=tk.HORIZONTAL)
+        # Main container with panes - dark themed
+        paned = tk.PanedWindow(self.root, orient=tk.HORIZONTAL,
+                              bg=DARK_THEME['bg'],
+                              sashwidth=3,
+                              sashrelief=tk.FLAT)
         paned.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
         
         # Left pane: Track list
         left_frame = ttk.Frame(paned, width=300)
         paned.add(left_frame, minsize=250)
         
-        ttk.Label(left_frame, text="Tracks", font=('TkDefaultFont', 12, 'bold')).pack(pady=5)
+        ttk.Label(left_frame, text="Tracks", font=('TkDefaultFont', 16, 'bold')).pack(pady=5)
         
-        # Track listbox
-        self.track_listbox = tk.Listbox(left_frame, height=20)
+        # Track listbox - dark themed
+        self.track_listbox = tk.Listbox(left_frame, height=20,
+                                       bg=DARK_THEME['bg_secondary'],
+                                       fg=DARK_THEME['fg'],
+                                       selectbackground=DARK_THEME['accent'],
+                                       selectforeground='#e0e0e0',
+                                       relief=tk.FLAT,
+                                       borderwidth=1)
         self.track_listbox.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
         self.track_listbox.bind('<<ListboxSelect>>', self.on_track_select)
         
@@ -159,7 +168,7 @@ class AceFM1GUI:
         right_frame = ttk.Frame(paned, width=250)
         paned.add(right_frame, minsize=200)
         
-        ttk.Label(right_frame, text="Actions", font=('TkDefaultFont', 12, 'bold')).pack(pady=5)
+        ttk.Label(right_frame, text="Actions", font=('TkDefaultFont', 16, 'bold')).pack(pady=5)
         
         # Action buttons
         actions_frame = ttk.Frame(right_frame)
@@ -175,9 +184,14 @@ class AceFM1GUI:
         ttk.Button(actions_frame, text="Load Config", command=self.load_config_dialog).pack(fill=tk.X, pady=2)
         
         # Status area
-        ttk.Label(right_frame, text="Status", font=('TkDefaultFont', 12, 'bold')).pack(pady=(20, 5))
+        ttk.Label(right_frame, text="Status", font=('TkDefaultFont', 16, 'bold')).pack(pady=(20, 5))
         
-        self.status_text = tk.Text(right_frame, height=15, width=30, wrap=tk.WORD)
+        self.status_text = tk.Text(right_frame, height=15, width=30, wrap=tk.WORD,
+                                  bg=DARK_THEME['bg_secondary'],
+                                  fg=DARK_THEME['fg'],
+                                  insertbackground=DARK_THEME['fg'],
+                                  relief=tk.FLAT,
+                                  borderwidth=1)
         self.status_text.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
         
         # Menu bar
@@ -185,11 +199,21 @@ class AceFM1GUI:
     
     def build_menu(self):
         """Build menu bar."""
-        menubar = tk.Menu(self.root)
+        menubar = tk.Menu(self.root,
+                         bg=DARK_THEME['bg_secondary'],
+                         fg=DARK_THEME['fg'],
+                         activebackground=DARK_THEME['accent'],
+                         activeforeground='#e0e0e0',
+                         relief=tk.FLAT,
+                         borderwidth=0)
         self.root.config(menu=menubar)
         
         # File menu
-        file_menu = tk.Menu(menubar, tearoff=0)
+        file_menu = tk.Menu(menubar, tearoff=0,
+                           bg=DARK_THEME['bg_secondary'],
+                           fg=DARK_THEME['fg'],
+                           activebackground=DARK_THEME['accent'],
+                           activeforeground='#e0e0e0')
         menubar.add_cascade(label="File", menu=file_menu)
         file_menu.add_command(label="Save Config", command=self.save_config)
         file_menu.add_command(label="Load Config", command=self.load_config_dialog)
@@ -197,14 +221,18 @@ class AceFM1GUI:
         file_menu.add_command(label="Exit", command=self.root.quit)
         
         # Help menu
-        help_menu = tk.Menu(menubar, tearoff=0)
+        help_menu = tk.Menu(menubar, tearoff=0,
+                           bg=DARK_THEME['bg_secondary'],
+                           fg=DARK_THEME['fg'],
+                           activebackground=DARK_THEME['accent'],
+                           activeforeground='#e0e0e0')
         menubar.add_cascade(label="Help", menu=help_menu)
         help_menu.add_command(label="About", command=self.show_about)
     
     def build_file_tab(self, parent):
         """Build file configuration tab."""
         # ABC File selection
-        ttk.Label(parent, text="ABC Input File:", font=('TkDefaultFont', 10, 'bold')).pack(anchor=tk.W, padx=10, pady=(10, 5))
+        ttk.Label(parent, text="ABC Input File:", font=('TkDefaultFont', 12, 'bold')).pack(anchor=tk.W, padx=10, pady=(10, 5))
         
         abc_frame = ttk.Frame(parent)
         abc_frame.pack(fill=tk.X, padx=10, pady=5)
@@ -214,7 +242,7 @@ class AceFM1GUI:
         ttk.Button(abc_frame, text="Browse...", command=self.browse_abc).pack(side=tk.LEFT, padx=5)
         
         # MIDI Output selection
-        ttk.Label(parent, text="MIDI Output File:", font=('TkDefaultFont', 10, 'bold')).pack(anchor=tk.W, padx=10, pady=(20, 5))
+        ttk.Label(parent, text="MIDI Output File:", font=('TkDefaultFont', 12, 'bold')).pack(anchor=tk.W, padx=10, pady=(20, 5))
         
         midi_frame = ttk.Frame(parent)
         midi_frame.pack(fill=tk.X, padx=10, pady=5)
@@ -224,7 +252,7 @@ class AceFM1GUI:
         ttk.Button(midi_frame, text="Browse...", command=self.browse_midi).pack(side=tk.LEFT, padx=5)
         
         # Quick actions
-        ttk.Label(parent, text="Quick Actions:", font=('TkDefaultFont', 10, 'bold')).pack(anchor=tk.W, padx=10, pady=(20, 5))
+        ttk.Label(parent, text="Quick Actions:", font=('TkDefaultFont', 12, 'bold')).pack(anchor=tk.W, padx=10, pady=(20, 5))
         
         quick_frame = ttk.Frame(parent)
         quick_frame.pack(fill=tk.X, padx=10, pady=5)
@@ -235,7 +263,7 @@ class AceFM1GUI:
     def build_fm1_tab(self, parent):
         """Build FM-1 settings tab."""
         # Firmware selection
-        ttk.Label(parent, text="Firmware Target:", font=('TkDefaultFont', 10, 'bold')).pack(anchor=tk.W, padx=10, pady=(10, 5))
+        ttk.Label(parent, text="Firmware Target:", font=('TkDefaultFont', 12, 'bold')).pack(anchor=tk.W, padx=10, pady=(10, 5))
         
         self.firmware_var = tk.StringVar(value="stock")
         firmware_frame = ttk.Frame(parent)
@@ -276,13 +304,18 @@ class AceFM1GUI:
         info_frame = ttk.LabelFrame(parent, text="Firmware Information", padding=10)
         info_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
         
-        self.firmware_info_text = tk.Text(info_frame, height=8, wrap=tk.WORD)
+        self.firmware_info_text = tk.Text(info_frame, height=8, wrap=tk.WORD,
+                                         bg=DARK_THEME['bg_secondary'],
+                                         fg=DARK_THEME['fg'],
+                                         insertbackground=DARK_THEME['fg'],
+                                         relief=tk.FLAT,
+                                         borderwidth=1)
         self.firmware_info_text.pack(fill=tk.BOTH, expand=True)
         self.update_firmware_info()
     
     def build_midi_tab(self, parent):
         """Build MIDI monitor tab."""
-        ttk.Label(parent, text="MIDI Output Ports:", font=('TkDefaultFont', 10, 'bold')).pack(anchor=tk.W, padx=10, pady=(10, 5))
+        ttk.Label(parent, text="MIDI Output Ports:", font=('TkDefaultFont', 12, 'bold')).pack(anchor=tk.W, padx=10, pady=(10, 5))
         
         # Port selection
         port_frame = ttk.Frame(parent)
@@ -303,12 +336,17 @@ class AceFM1GUI:
         ttk.Button(control_frame, text="Stop Monitor", command=self.stop_monitor).pack(side=tk.LEFT, padx=5)
         
         # MIDI log
-        ttk.Label(parent, text="MIDI Activity Log:", font=('TkDefaultFont', 10, 'bold')).pack(anchor=tk.W, padx=10, pady=(10, 5))
+        ttk.Label(parent, text="MIDI Activity Log:", font=('TkDefaultFont', 12, 'bold')).pack(anchor=tk.W, padx=10, pady=(10, 5))
         
         log_frame = ttk.Frame(parent)
         log_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=5)
         
-        self.midi_log = tk.Text(log_frame, height=20, wrap=tk.NONE)
+        self.midi_log = tk.Text(log_frame, height=20, wrap=tk.NONE,
+                               bg=DARK_THEME['bg_secondary'],
+                               fg=DARK_THEME['fg'],
+                               insertbackground=DARK_THEME['fg'],
+                               relief=tk.FLAT,
+                               borderwidth=1)
         scrollbar = ttk.Scrollbar(log_frame, orient=tk.VERTICAL, command=self.midi_log.yview)
         self.midi_log.configure(yscrollcommand=scrollbar.set)
         
@@ -339,8 +377,14 @@ class AceFM1GUI:
         lib_frame = ttk.LabelFrame(parent, text="Song Library", padding=10)
         lib_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
         
-        # Song list
-        self.ace_song_listbox = tk.Listbox(lib_frame, height=15)
+        # Song list - dark themed
+        self.ace_song_listbox = tk.Listbox(lib_frame, height=15,
+                                          bg=DARK_THEME['bg_secondary'],
+                                          fg=DARK_THEME['fg'],
+                                          selectbackground=DARK_THEME['accent'],
+                                          selectforeground='#e0e0e0',
+                                          relief=tk.FLAT,
+                                          borderwidth=1)
         self.ace_song_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         
         scrollbar = ttk.Scrollbar(lib_frame, orient=tk.VERTICAL, command=self.ace_song_listbox.yview)
@@ -388,20 +432,40 @@ class AceFM1GUI:
         """Refresh song library from ACE-Music."""
         def fetch():
             try:
+                # Show loading state
+                self.root.after(0, lambda: self.ace_status_var.set("⋯ Loading songs..."))
+                
                 songs = self.ace_client.list_songs()
                 self.ace_songs = songs
                 
                 def update():
                     self.ace_song_listbox.delete(0, tk.END)
+                    if not songs:
+                        # Empty library - show message
+                        self.ace_song_listbox.insert(tk.END, "No songs available")
+                        self.ace_status_var.set("✓ Connected (library empty)")
+                        return
+                    
                     for song in songs:
                         status = "✓" if song.get('status') == 'complete' else "⋯"
                         title = song.get('caption', 'Untitled')[:50]
                         duration = song.get('duration', 0)
                         self.ace_song_listbox.insert(tk.END, f"{status} {title} ({duration}s)")
+                    
+                    self.ace_status_var.set(f"✓ Connected ({len(songs)} songs)")
                 
                 self.root.after(0, update)
             except Exception as e:
-                self.root.after(0, lambda: self.ace_status_var.set(f"✗ Error: {e}"))
+                error_msg = str(e)
+                # Provide more helpful error messages
+                if "Connection refused" in error_msg or "Failed to establish" in error_msg:
+                    error_msg = "Cannot connect to server. Check URL and ensure ACE-Music is running."
+                elif "timeout" in error_msg.lower():
+                    error_msg = "Request timed out. Server may be overloaded."
+                elif "404" in error_msg:
+                    error_msg = "API endpoint not found. Check ACE-Music version compatibility."
+                
+                self.root.after(0, lambda: self.ace_status_var.set(f"✗ Error: {error_msg}"))
         
         threading.Thread(target=fetch, daemon=True).start()
     

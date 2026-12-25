@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Dark theme configuration for ace-fm1 GUI."""
 
-# Dark color palette
+# Dark color palette - softer contrast
 DARK_THEME = {
     'bg': '#1e1e1e',
     'bg_secondary': '#252526',
     'bg_tertiary': '#2d2d30',
-    'fg': '#d4d4d4',
-    'fg_secondary': '#858585',
+    'fg': '#b0b0b0',  # Softer grey instead of bright white
+    'fg_secondary': '#707070',
     'accent': '#007acc',
     'accent_hover': '#0e639c',
     'border': '#3e3e42',
@@ -36,79 +36,96 @@ def configure_dark_theme(root):
     
     # Frames
     style.configure('TFrame', background=bg)
-    style.configure('TLabelframe', background=bg, foreground=fg)
+    style.configure('TLabelframe', background=bg, foreground=fg, borderwidth=1, relief=tk.FLAT)
     style.configure('TLabelframe.Label', background=bg, foreground=fg)
     
-    # Labels
-    style.configure('TLabel', background=bg, foreground=fg)
-    style.configure('Title.TLabel', background=bg, foreground=fg, font=('TkDefaultFont', 12, 'bold'))
+    # PanedWindow (the dividers between panels)
+    style.configure('TPanedwindow', background=bg, borderwidth=0)
+    style.configure('Sash', background=border, sashthickness=3)
     
-    # Buttons
+    # Labels - larger fonts for readability
+    style.configure('TLabel', background=bg, foreground=fg, font=('TkDefaultFont', 12))
+    style.configure('Title.TLabel', background=bg, foreground=fg, font=('TkDefaultFont', 16, 'bold'))
+    style.configure('Header.TLabel', background=bg, foreground=fg, font=('TkDefaultFont', 14, 'bold'))
+    
+    # Buttons - larger with generous padding so text is never hidden
     style.configure('TButton', 
                    background=bg_secondary, 
                    foreground=fg,
                    borderwidth=1,
-                   focuscolor=accent)
+                   focuscolor=accent,
+                   padding=[16, 8],
+                   font=('TkDefaultFont', 12))
     style.map('TButton',
              background=[('active', accent)],
-             foreground=[('active', 'white')])
+             foreground=[('active', '#e0e0e0')])
     
-    # Entry fields
+    # Entry fields - larger with padding
     style.configure('TEntry',
                    fieldbackground=bg_secondary,
                    foreground=fg,
                    insertcolor=fg,
-                   borderwidth=1)
+                   borderwidth=1,
+                   padding=[10, 6],
+                   font=('TkDefaultFont', 12))
     
-    # Spinboxes
+    # Spinboxes - larger
     style.configure('TSpinbox',
                    fieldbackground=bg_secondary,
                    foreground=fg,
                    insertcolor=fg,
                    arrowcolor=fg,
-                   borderwidth=1)
+                   borderwidth=1,
+                   padding=[10, 6],
+                   font=('TkDefaultFont', 12))
     
-    # Comboboxes
+    # Comboboxes - larger
     style.configure('TCombobox',
                    fieldbackground=bg_secondary,
                    foreground=fg,
                    background=bg_secondary,
                    arrowcolor=fg,
-                   borderwidth=1)
+                   borderwidth=1,
+                   padding=[10, 6],
+                   font=('TkDefaultFont', 12))
     
-    # Checkbuttons
+    # Checkbuttons - larger
     style.configure('TCheckbutton',
                    background=bg,
-                   foreground=fg)
+                   foreground=fg,
+                   font=('TkDefaultFont', 12))
     style.map('TCheckbutton',
              background=[('active', bg)])
     
-    # Radiobuttons
+    # Radiobuttons - larger
     style.configure('TRadiobutton',
                    background=bg,
-                   foreground=fg)
+                   foreground=fg,
+                   font=('TkDefaultFont', 12))
     style.map('TRadiobutton',
              background=[('active', bg)])
     
-    # Notebook (tabs)
+    # Notebook (tabs) - larger with more padding for readability
     style.configure('TNotebook',
                    background=bg,
-                   borderwidth=0)
+                   borderwidth=0,
+                   tabmargins=[2, 5, 0, 0])
     style.configure('TNotebook.Tab',
                    background=bg_secondary,
                    foreground=fg,
-                   padding=[10, 5],
-                   borderwidth=1)
+                   padding=[20, 10],
+                   borderwidth=1,
+                   font=('TkDefaultFont', 12))
     style.map('TNotebook.Tab',
              background=[('selected', bg)],
              foreground=[('selected', fg)])
     
-    # Listbox
+    # Listbox - style for ttk version
     style.configure('TListbox',
                    background=bg_secondary,
                    foreground=fg,
                    selectbackground=accent,
-                   selectforeground='white')
+                   selectforeground='#e0e0e0')
     
     # Scrollbars
     style.configure('TScrollbar',
