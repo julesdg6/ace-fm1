@@ -9,6 +9,7 @@ from gui_dpg.components.styling import (
     style_button, create_section_header, create_label, 
     create_status_indicator, apply_component_styles
 )
+from gui_dpg.components.track_list import get_track_list, setup_track_list_callbacks
 
 
 def create_main_window():
@@ -55,22 +56,14 @@ def create_main_window():
 
 
 def _create_tracks_panel():
-    """Create the left panel with track list and controls."""
+    """Create the left panel with track list and controls using TrackList component."""
     
-    # Track list header
-    dpg.add_text("Track List", color=get_color('text_primary'))
-    dpg.add_separator()
+    # Use the TrackList component for consistent functionality
+    track_list = get_track_list()
+    track_list.create_widget()
     
-    # Track list container (placeholder for now)
-    with dpg.child_window(tag="track_list_container", height=-31):
-        dpg.add_text("No tracks loaded", color=get_color('text_secondary'))
-    
-    # Track control buttons at bottom
-    dpg.add_separator()
-    with dpg.group(horizontal=True):
-        dpg.add_button(label="+ Add", tag="btn_add_track")
-        dpg.add_button(label="- Remove", tag="btn_remove_track")
-        dpg.add_button(label="⧉ Duplicate", tag="btn_duplicate_track")
+    # Set up callbacks after widget creation
+    setup_track_list_callbacks()
 
 
 def _create_config_panel():
