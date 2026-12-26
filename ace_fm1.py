@@ -268,14 +268,27 @@ class MIDIExporter:
         self.ticks_per_quarter = 480
 
     def create_midi(self, notes: List[Dict], tempo: int, title: str = "ACE-Music Export") -> mido.MidiFile:
-        """Create a MIDI file from parsed notes."""
+        """Create a MIDI file from parsed notes.
+        
+        Each note is assigned to exactly one channel/track based on its voice field.
+        No duplication: total output note events == input note count.
+        """
         midi = mido.MidiFile(ticks_per_beat=self.ticks_per_quarter)
         
-        channels = [self.profile['channel']] if 'channel' in self.profile else self.profile.get('channels', [1])
+        # Determine available channels from firmware profile
+        if 'channel' in self.profile:
+            channels = [self.profile['channel']]
+        else:
+            channels = self.profile.get('channels', [1])
         
+        num_channels = len(channels)
+        
+        # Create one track per channel
+        tracks = []
         for i, channel in enumerate(channels):
             track = mido.MidiTrack()
             midi.tracks.append(track)
+            tracks.append(track)
             
             track.append(mido.MetaMessage('track_name', name=title, time=0))
             track.append(mido.MetaMessage('set_tempo', tempo=mido.bpm2tempo(tempo), time=0))
@@ -285,26 +298,34 @@ class MIDIExporter:
             
             if self.profile.get('program_change', True):
                 track.append(mido.Message('program_change', channel=channel-1, program=0, time=0))
+        
+        # Assign each note to exactly one track based on its voice
+        for note in notes:
+            voice = note.get('voice', 0)
+            # Map voice to channel index (round-robin if more voices than channels)
+            channel_idx = voice % num_channels
+            target_channel = channels[channel_idx]
             
-            for j, note in enumerate(notes):
-                target_channel = channels[j % len(channels)]
-                
-                track.append(mido.Message(
-                    'note_on',
-                    channel=target_channel-1,
-                    note=note['pitch'],
-                    velocity=note.get('velocity', 100),
-                    time=0
-                ))
-                
-                track.append(mido.Message(
-                    'note_off',
-                    channel=target_channel-1,
-                    note=note['pitch'],
-                    velocity=0,
-                    time=note['duration']
-                ))
+            track = tracks[channel_idx]
             
+            track.append(mido.Message(
+                'note_on',
+                channel=target_channel-1,
+                note=note['pitch'],
+                velocity=note.get('velocity', 100),
+                time=0
+            ))
+            
+            track.append(mido.Message(
+                'note_off',
+                channel=target_channel-1,
+                note=note['pitch'],
+                velocity=0,
+                time=note['duration']
+            ))
+        
+        # Add end_of_track to all tracks
+        for track in tracks:
             track.append(mido.MetaMessage('end_of_track', time=0))
         
         return midi
