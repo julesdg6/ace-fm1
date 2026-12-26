@@ -54,8 +54,9 @@ K:C
         
         assert len(notes) >= 2, "No notes extracted"
         pitches = [n['pitch'] for n in notes]
-        # ^F should be F# (66), F should be F (65)
-        assert 66 in pitches or 65 in pitches, f"Expected F or F#, got {pitches}"
+        # Uppercase ^F = F#3 (54), uppercase F = F3 (53)
+        # Uppercase _B = Bb3 (58), uppercase B = B3 (59)
+        assert 54 in pitches or 53 in pitches, f"Expected F3 or F#3, got {pitches}"
 
 
 class TestABCParserRests:

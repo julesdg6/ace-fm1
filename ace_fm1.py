@@ -161,8 +161,18 @@ class ABCParser:
                     # No explicit duration - use default length
                     duration_ticks = default_length
                 
+                # Get base pitch from ABC notation (handles case, accidentals, octave marks)
+                base_pitch = self._abc_pitch_to_midi(pitch_str)
+                
+                # Apply key signature if no explicit accidental was given
+                # (explicit ^ _ = override key signature)
+                has_explicit_accidental = accidental in ('^', '_', '=')
+                if not has_explicit_accidental:
+                    letter_lower = pitch_letter.lower()
+                    base_pitch = self._apply_key_signature(base_pitch, letter_lower)
+                
                 notes.append({
-                    'pitch': self._abc_pitch_to_midi(pitch_str),
+                    'pitch': base_pitch,
                     'duration': duration_ticks,
                     'velocity': 100,
                     'voice': current_voice
@@ -190,9 +200,12 @@ class ABCParser:
     def _abc_pitch_to_midi(self, pitch_str: str) -> int:
         """Convert ABC pitch notation to MIDI note number.
         
-        Handles accidentals: ^ (sharp), _ (flat), = (natural)
+        Handles:
+        - Case-sensitive octaves: C=48, c=60 (middle C), c'=72, C,=36
+        - Accidentals: ^ (sharp), _ (flat), = (natural)
+        - Key signature from K: header (applied via _apply_key_signature)
         """
-        base = 60
+        base = 60  # Middle C reference
         if not pitch_str:
             return base
         
@@ -205,13 +218,25 @@ class ABCParser:
                 accidental = 1  # Sharp
             elif acc_char == '_':
                 accidental = -1  # Flat
-            # '=' is natural, no change
+            # '=' is natural, no change (overrides key signature)
             idx = 1
         
-        letter = pitch_str[idx].lower() if idx < len(pitch_str) else 'c'
+        if idx >= len(pitch_str):
+            return base
+        
+        letter_char = pitch_str[idx]
+        letter = letter_char.lower()
         offsets = {'c': 0, 'd': 2, 'e': 4, 'f': 5, 'g': 7, 'a': 9, 'b': 11}
         
-        midi = base + offsets.get(letter, 0) + accidental
+        # Determine octave based on case: uppercase is one octave below lowercase
+        # In ABC: C = C3 (MIDI 48), c = C4/middle C (MIDI 60), c' = C5 (MIDI 72)
+        if letter_char.isupper():
+            midi = base - 12 + offsets.get(letter, 0)  # One octave below middle C
+        else:
+            midi = base + offsets.get(letter, 0)  # Middle C octave
+        
+        # Apply explicit accidental (overrides key signature)
+        midi += accidental
         
         # Handle octave marks (remaining characters after letter)
         for char in pitch_str[idx+1:]:
@@ -221,6 +246,42 @@ class ABCParser:
                 midi += 12
         
         return max(0, min(127, midi))
+    
+    def _apply_key_signature(self, note_pitch: int, letter: str) -> int:
+        """Apply key signature to a note pitch if no explicit accidental is present.
+        
+        Args:
+            note_pitch: The MIDI pitch before key signature adjustment
+            letter: The note letter (lowercase)
+            
+        Returns:
+            Adjusted MIDI pitch with key signature applied
+        """
+        key = self.get_key()
+        
+        # Parse key signature for sharps/flats
+        # Common patterns: "G" (1 sharp), "D" (2 sharps), "F" (1 flat), "Bb" (2 flats)
+        key_upper = key.upper().strip()
+        
+        # Sharp keys: G, D, A, E, B, F#
+        sharp_keys = {'G': ['f'], 'D': ['f', 'c'], 'A': ['f', 'c', 'g'], 
+                      'E': ['f', 'c', 'g', 'd'], 'B': ['f', 'c', 'g', 'd', 'a']}
+        
+        # Flat keys: F, Bb, Eb, Ab, Db, Gb
+        flat_keys = {'F': ['b'], 'B': ['b', 'e'], 'EB': ['b', 'e', 'a'],
+                     'AB': ['b', 'e', 'a', 'd'], 'DB': ['b', 'e', 'a', 'd', 'g']}
+        
+        # Check if this letter should be sharpened by key
+        for key_name, sharps in sharp_keys.items():
+            if key_upper.startswith(key_name) and letter in sharps:
+                return note_pitch + 1
+        
+        # Check if this letter should be flattened by key
+        for key_name, flats in flat_keys.items():
+            if key_upper.startswith(key_name) and letter in flats:
+                return note_pitch - 1
+        
+        return note_pitch
 
     def _abc_duration_to_ticks(self, duration_str: str, default_length: int) -> int:
         """Convert ABC duration to MIDI ticks.
