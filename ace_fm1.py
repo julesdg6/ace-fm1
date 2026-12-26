@@ -82,14 +82,18 @@ class ABCParser:
 
     def _parse(self):
         """Parse the ABC file."""
+        in_body = False  # Track whether we've entered the music body section
+        
         for line in self.lines:
             line = line.strip()
             
             if not line or line.startswith('%'):
                 continue
             
-            # Header fields (single letter followed by colon at start of line)
-            if len(line) >= 2 and line[1] == ':' and line[0].isalpha():
+            # Check if this is a header field (single letter followed by colon)
+            is_header_field = len(line) >= 2 and line[1] == ':' and line[0].isalpha()
+            
+            if is_header_field and not in_body:
                 key, value = line[0], line[2:].strip()
                 self.header[key] = value
                 
@@ -97,7 +101,8 @@ class ABCParser:
                     current_voice = {'id': value.split()[0] if value else 'unknown'}
                     self.voices.append(current_voice)
             else:
-                # Body content (music notation)
+                # This is body content (music notation or inline V: marker)
+                in_body = True
                 self.body.append(line)
 
     def get_tempo(self) -> int:
@@ -119,41 +124,98 @@ class ABCParser:
         """Extract note events from the body."""
         notes = []
         
-        # Simple ABC note parsing: pitch (a-g with optional , or ') followed by duration digits
-        note_pattern = r"([a-gA-GzZ][\'\',]*)(\d+)"
+        # Get default note length from L: header (e.g., "1/8" means 1/8 note)
+        default_length = self._parse_default_length()
+        
+        # ABC note pattern: optional accidental (^ _ =), pitch letter, optional octave marks, 
+        # optional duration (digits or fraction), optional rest marker
+        # More permissive pattern that handles bare notes without explicit lengths
+        note_pattern = r"([_^=]?)([a-gA-G])([,']*)(\d*(?:/\d+)?)?"
+        
+        current_voice = 0  # Track which voice we're in
         
         for line in self.body:
             if line.startswith('V:'):
+                # Extract voice identifier and map to index
+                voice_name = line[2:].strip().split()[0] if len(line) > 2 else 'unknown'
+                # Map common voice names to indices
+                voice_map = {'vocal': 0, 'ins': 1, 'melody': 0, 'bass': 1}
+                current_voice = voice_map.get(voice_name.lower(), current_voice + 1)
                 continue
             
             matches = re.finditer(note_pattern, line)
             for match in matches:
-                pitch_str, duration_str = match.groups()
+                accidental, pitch_letter, octave_marks, duration_str = match.groups()
                 
-                # Skip rests (z or Z)
-                if pitch_str.lower() == 'z':
+                # Skip rests (z or Z) - they don't produce notes but we should handle them
+                if pitch_letter.lower() == 'z':
                     continue
+                
+                # Build full pitch string including accidental
+                pitch_str = (accidental or '') + pitch_letter + (octave_marks or '')
+                
+                # Calculate duration
+                if duration_str:
+                    duration_ticks = self._abc_duration_to_ticks(duration_str, default_length)
+                else:
+                    # No explicit duration - use default length
+                    duration_ticks = default_length
                 
                 notes.append({
                     'pitch': self._abc_pitch_to_midi(pitch_str),
-                    'duration': self._abc_duration_to_ticks(duration_str),
-                    'velocity': 100
+                    'duration': duration_ticks,
+                    'velocity': 100,
+                    'voice': current_voice
                 })
         
         return notes
+    
+    def _parse_default_length(self) -> float:
+        """Parse L: header to get default note length as fraction of whole note.
+        
+        Returns:
+            Duration in ticks (480 = quarter note at TPQ=480)
+        """
+        l_value = self.header.get('L', '1/4')  # Default to quarter note
+        
+        # Parse "1/8" or "1/4" etc.
+        if '/' in l_value:
+            num, den = l_value.split('/')
+            # Convert to ticks: (num/den) * 480 * 4 (since 480 is quarter note ticks)
+            # Actually, L:1/8 means each unit is 1/8 note = 240 ticks at TPQ=480
+            return int(480 * int(num) / int(den))
+        else:
+            # Single number like "1" or "8" - treat as denominator of whole note
+            return int(480 * 4 / int(l_value))
 
     def _abc_pitch_to_midi(self, pitch_str: str) -> int:
-        """Convert ABC pitch notation to MIDI note number."""
+        """Convert ABC pitch notation to MIDI note number.
+        
+        Handles accidentals: ^ (sharp), _ (flat), = (natural)
+        """
         base = 60
         if not pitch_str:
             return base
         
-        letter = pitch_str[0].lower()
+        # Parse accidental prefix
+        accidental = 0
+        idx = 0
+        if pitch_str and pitch_str[0] in '^_=':
+            acc_char = pitch_str[0]
+            if acc_char == '^':
+                accidental = 1  # Sharp
+            elif acc_char == '_':
+                accidental = -1  # Flat
+            # '=' is natural, no change
+            idx = 1
+        
+        letter = pitch_str[idx].lower() if idx < len(pitch_str) else 'c'
         offsets = {'c': 0, 'd': 2, 'e': 4, 'f': 5, 'g': 7, 'a': 9, 'b': 11}
         
-        midi = base + offsets.get(letter, 0)
+        midi = base + offsets.get(letter, 0) + accidental
         
-        for char in pitch_str[1:]:
+        # Handle octave marks (remaining characters after letter)
+        for char in pitch_str[idx+1:]:
             if char == ',':
                 midi -= 12
             elif char == "'":
@@ -161,13 +223,37 @@ class ABCParser:
         
         return max(0, min(127, midi))
 
-    def _abc_duration_to_ticks(self, duration_str: str) -> int:
-        """Convert ABC duration to MIDI ticks."""
+    def _abc_duration_to_ticks(self, duration_str: str, default_length: int) -> int:
+        """Convert ABC duration to MIDI ticks.
+        
+        Args:
+            duration_str: Duration string like "2", "1/2", "/2", or empty for default
+            default_length: Default note length in ticks from L: header
+        """
+        if not duration_str:
+            return default_length
+        
+        # Handle fractions like "1/2" or "/2" (half of default)
         if '/' in duration_str:
-            num, den = duration_str.split('/')
-            return int(480 * int(num) / int(den))
-        else:
-            return 480
+            parts = duration_str.split('/')
+            if len(parts) == 2:
+                num, den = parts
+                if not num:  # "/2" means 1/2
+                    num = '1'
+                # Duration is (num/den) * default_length
+                return int(default_length * int(num) / int(den))
+            elif len(parts) == 1 and duration_str.startswith('/'):
+                # Just "/2" - half the default
+                den = duration_str[1:]
+                return int(default_length / int(den))
+        
+        # Handle multipliers like "2" (2x default), "4" (4x default)
+        try:
+            multiplier = int(duration_str)
+            return default_length * multiplier
+        except ValueError:
+            # Fallback to default
+            return default_length
 
 
 class MIDIExporter:
