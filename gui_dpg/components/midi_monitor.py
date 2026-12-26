@@ -37,9 +37,9 @@ class MidiMonitor:
                          callback=self._on_toggle_monitoring)
             style_button(btn_toggle, variant="warning")
             
-            # Status indicator
+            # Status indicator - initially paused since monitoring_active is False
             self.status_tag = f"{self.tag_prefix}_status"
-            create_status_indicator("Status: Active", status_type="success")
+            create_status_indicator("Status: Paused", status_type="info")
         
         dpg.add_spacer(height=SPACING['md'])
         
