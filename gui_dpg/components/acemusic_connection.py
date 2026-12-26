@@ -29,7 +29,7 @@ class AceMusicConnection:
         # URL input with test button
         with dpg.group(horizontal=True):
             dpg.add_input_text(tag=f"{self.tag_prefix}_url_input", 
-                             default_value="http://192.168.1.64:23766/", 
+                             default_value="http://localhost:23766/", 
                              width=-151,
                              hint="Enter ACE-Music server URL...")
             btn_test = f"{self.tag_prefix}_btn_test"
