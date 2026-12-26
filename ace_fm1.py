@@ -350,80 +350,109 @@ class MIDIExporter:
         """
         midi = mido.MidiFile(ticks_per_beat=self.ticks_per_quarter)
         
-        # Determine available channels from firmware profile or custom mapping
         if channel_map is not None:
             # Use custom channel mapping from GUI
-            num_channels = len(set(channel_map.values()))
-            channels = list(range(num_channels))  # Placeholder, actual assignment per-note
+            # Get distinct FM-1 channels (these are the actual MIDI channels to use)
+            fm1_channels = sorted(set(channel_map.values()))
+            num_tracks = len(fm1_channels)
+            
+            # Create one track per distinct FM-1 channel
+            tracks = []
+            for i, fm1_ch in enumerate(fm1_channels):
+                track = mido.MidiTrack()
+                midi.tracks.append(track)
+                tracks.append(track)
+                
+                track.append(mido.MetaMessage('track_name', name=f"{title} - Ch{fm1_ch}", time=0))
+                track.append(mido.MetaMessage('set_tempo', tempo=mido.bpm2tempo(tempo), time=0))
+                
+                if i == 0:
+                    track.append(mido.MetaMessage('time_signature', numerator=4, denominator=4, time=0))
+                
+                # Use the actual FM-1 channel value as MIDI channel (0-indexed)
+                midi_channel = fm1_ch
+                
+                if self.profile.get('program_change', True):
+                    track.append(mido.Message('program_change', channel=midi_channel, program=0, time=0))
+            
+            # Assign each note to the track matching its voice's mapped channel
+            for note in notes:
+                voice = note.get('voice', 0)
+                fm1_channel = channel_map.get(voice, fm1_channels[0])
+                
+                # Find which track corresponds to this FM-1 channel
+                try:
+                    track_idx = fm1_channels.index(fm1_channel)
+                except ValueError:
+                    track_idx = 0
+                
+                target_track = tracks[track_idx]
+                midi_channel = fm1_channel
+                
+                target_track.append(mido.Message(
+                    'note_on',
+                    channel=midi_channel,
+                    note=note['pitch'],
+                    velocity=note.get('velocity', 100),
+                    time=0
+                ))
+                
+                target_track.append(mido.Message(
+                    'note_off',
+                    channel=midi_channel,
+                    note=note['pitch'],
+                    velocity=0,
+                    time=note['duration']
+                ))
         else:
-            # Default firmware routing
+            # Default firmware routing (original behavior)
             if 'channel' in self.profile:
                 channels = [self.profile['channel']]
             else:
                 channels = self.profile.get('channels', [1])
             num_channels = len(channels)
-        
-        # Create one track per channel
-        tracks = []
-        for i in range(num_channels):
-            track = mido.MidiTrack()
-            midi.tracks.append(track)
-            tracks.append(track)
             
-            track.append(mido.MetaMessage('track_name', name=title, time=0))
-            track.append(mido.MetaMessage('set_tempo', tempo=mido.bpm2tempo(tempo), time=0))
+            tracks = []
+            for i, channel in enumerate(channels):
+                track = mido.MidiTrack()
+                midi.tracks.append(track)
+                tracks.append(track)
+                
+                track.append(mido.MetaMessage('track_name', name=title, time=0))
+                track.append(mido.MetaMessage('set_tempo', tempo=mido.bpm2tempo(tempo), time=0))
+                
+                if i == 0:
+                    track.append(mido.MetaMessage('time_signature', numerator=4, denominator=4, time=0))
+                
+                midi_channel = channel - 1
+                
+                if self.profile.get('program_change', True):
+                    track.append(mido.Message('program_change', channel=midi_channel, program=0, time=0))
             
-            if i == 0:
-                track.append(mido.MetaMessage('time_signature', numerator=4, denominator=4, time=0))
-            
-            # Determine which MIDI channel this track uses
-            if channel_map is not None:
-                # Find a voice that maps to this track index
-                midi_channel = i  # Simplified: use track index as channel
-            else:
-                midi_channel = channels[i] - 1 if i < len(channels) else 0
-            
-            if self.profile.get('program_change', True):
-                track.append(mido.Message('program_change', channel=midi_channel, program=0, time=0))
-        
-        # Assign each note to exactly one track based on its voice
-        for note in notes:
-            voice = note.get('voice', 0)
-            
-            if channel_map is not None:
-                # Use custom mapping: voice -> FM-1 channel (0-indexed) -> track index
-                fm1_channel = channel_map.get(voice, 0)
-                track_idx = fm1_channel % num_channels
-            else:
-                # Default: round-robin by voice
+            for note in notes:
+                voice = note.get('voice', 0)
                 track_idx = voice % num_channels
-            
-            target_track = tracks[track_idx]
-            
-            # Determine MIDI channel for this note
-            if channel_map is not None:
-                midi_channel = track_idx  # Simplified
-            else:
-                midi_channel = channels[track_idx] - 1 if track_idx < len(channels) else 0
-            
-            target_track.append(mido.Message(
-                'note_on',
-                channel=midi_channel,
-                note=note['pitch'],
-                velocity=note.get('velocity', 100),
-                time=0
-            ))
-            
-            target_track.append(mido.Message(
-                'note_off',
-                channel=midi_channel,
-                note=note['pitch'],
-                velocity=0,
-                time=note['duration']
-            ))
+                target_track = tracks[track_idx]
+                midi_channel = channels[track_idx] - 1
+                
+                target_track.append(mido.Message(
+                    'note_on',
+                    channel=midi_channel,
+                    note=note['pitch'],
+                    velocity=note.get('velocity', 100),
+                    time=0
+                ))
+                
+                target_track.append(mido.Message(
+                    'note_off',
+                    channel=midi_channel,
+                    note=note['pitch'],
+                    velocity=0,
+                    time=note['duration']
+                ))
         
         # Add end_of_track to all tracks
-        for track in tracks:
+        for track in midi.tracks:
             track.append(mido.MetaMessage('end_of_track', time=0))
         
         return midi
