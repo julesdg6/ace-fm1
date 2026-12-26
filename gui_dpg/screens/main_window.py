@@ -276,8 +276,7 @@ def _on_analyze_current():
             return
         
         track = track_list.tracks[track_list.selected_index]
-        # Use stored midi_path if available, otherwise fall back to name.mid in CWD
-        midi_path = track.get('midi_path') or f"{track['name']}.mid"
+        midi_path = f"{track['name']}.mid"
         
         # Check if MIDI file exists
         if not Path(midi_path).exists():
