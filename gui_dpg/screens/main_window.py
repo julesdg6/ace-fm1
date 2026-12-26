@@ -160,10 +160,23 @@ def _on_convert_all():
         }
         firmware = firmware_map.get(firmware_combo, "stock")
         
+        # Get output path from input field, or use default directory
+        output_dir = dpg.get_value("input_midi_output") or str(Path.cwd() / "converted_midi")
+        Path(output_dir).mkdir(parents=True, exist_ok=True)
+        
         print(f"🔄 Converting {len(track_list.tracks)} tracks to MIDI ({firmware} firmware)")
+        print(f"   Output directory: {output_dir}")
+        
+        converted_count = 0
+        error_count = 0
         
         for i, track in enumerate(track_list.tracks):
             try:
+                # Skip tracks that already have MIDI data (imported directly)
+                if track.get('midi_path'):
+                    print(f"⏭ Skipping '{track['name']}' - already has MIDI file at {track['midi_path']}")
+                    continue
+                
                 # Decode ABC content from track data
                 abc_content = track['midi_data'].decode('utf-8')
                 
@@ -180,16 +193,28 @@ def _on_convert_all():
                 # Convert to MIDI
                 midi_file = exporter.create_midi(notes, tempo, title=track['name'])
                 
-                # Save MIDI file
-                output_path = f"{track['name']}.mid"
-                exporter.save(midi_file, Path(output_path))
+                # Save MIDI file to output directory with track name
+                safe_name = "".join(c for c in track['name'] if c.isalnum() or c in (' ', '-', '_')).rstrip()
+                output_path = Path(output_dir) / f"{safe_name}.mid"
+                exporter.save(midi_file, output_path)
+                
+                # Update track with new MIDI path
+                track['midi_path'] = str(output_path)
                 
                 print(f"✓ Converted '{track['name']}' -> {output_path}")
+                converted_count += 1
                 
             except Exception as e:
                 print(f"❌ Error converting '{track['name']}': {e}")
+                error_count += 1
         
-        print("✅ Conversion complete!")
+        # Report aggregate results
+        if converted_count > 0 and error_count == 0:
+            print(f"✅ Conversion complete! {converted_count} track(s) converted successfully.")
+        elif converted_count > 0 and error_count > 0:
+            print(f"⚠ Conversion partially complete: {converted_count} succeeded, {error_count} failed.")
+        else:
+            print(f"❌ No tracks were converted. {error_count} error(s) occurred.")
         
     except Exception as e:
         print(f"❌ Conversion error: {e}")
