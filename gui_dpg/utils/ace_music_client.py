@@ -53,7 +53,7 @@ class AceMusicClient:
     
     def get_song(self, song_id: str) -> Dict[str, Any]:
         """Get detailed information about a specific song."""
-        resp = self.session.get(f"{self.base_url}/api/library/{song_id}", timeout=10)
+        resp = self.session.get(f"{self.base_url}/api/sessions/{song_id}", timeout=10)
         resp.raise_for_status()
         return resp.json()
     
