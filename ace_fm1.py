@@ -473,8 +473,17 @@ class MIDIPlayer:
         """Play a MIDI file to the FM-1 via its MIDI output port."""
         print(f"Playing: {midi_path}")
         
-        # Find available MIDI output ports
-        outputs = mido.get_output_names()
+        # Find available MIDI output ports (handle backend initialization errors)
+        try:
+            outputs = mido.get_output_names()
+        except Exception as e:
+            print(f"❌ MIDI backend error: {e}")
+            print("No MIDI output ports found.")
+            print("Available options:")
+            print("  1. Connect the FM-1 via USB/MIDI interface")
+            print("  2. Install a virtual MIDI synth (e.g., fluidsynth, timidity)")
+            print("  3. Use --analyze flag to just inspect the file")
+            return
         
         if not outputs:
             print("No MIDI output ports found.")
