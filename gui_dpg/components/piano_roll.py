@@ -337,13 +337,15 @@ class PianoRoll:
     def _on_play(self):
         """Handle Play button click."""
         self.is_playing = True
-        print("▶ Started playback")
+        print("▶ Playback started (note: audio playback not yet implemented)")
+        self._set_status("Playback controls active (audio output pending implementation)")
     
     def _on_stop(self):
         """Handle Stop button click."""
         self.is_playing = False
         self.current_position = 0.0
         print("⏹ Stopped playback")
+        self._update_status()
     
     def _set_status(self, message: str):
         """Set the status text directly."""
