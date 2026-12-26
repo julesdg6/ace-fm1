@@ -186,10 +186,11 @@ class TrackList:
             return
         
         # Delete all existing children in the container
-        children = dpg.get_children(container_tag)
-        for child in children:
-            if dpg.does_item_exist(child):
-                dpg.delete_item(child)
+        children = dpg.get_item_children(container_tag, 1)  # slot 1 = children
+        if children:
+            for child in children:
+                if dpg.does_item_exist(child):
+                    dpg.delete_item(child)
         
         # Re-render tracks or show empty message
         if not self.tracks:
