@@ -20,15 +20,36 @@ class AceMusicClient:
         return resp.json()
     
     def list_songs(self) -> List[Dict[str, Any]]:
-        """List all songs in library.
+        """List all songs in library with pagination support.
         
         Note: Songs are at /api/sessions, not /api/library which returns workspaces/playlists.
+        Follows pagination cursor until 'more' is false or max pages reached.
         """
-        resp = self.session.get(f"{self.base_url}/api/sessions", timeout=10)
-        resp.raise_for_status()
-        data = resp.json()
-        # /api/sessions returns {'sessions': [...], 'more': bool}
-        return data.get('sessions', [])
+        all_songs = []
+        offset = 0
+        max_pages = 50  # Safety limit to prevent infinite loops
+        
+        for page in range(max_pages):
+            params = {'offset': offset, 'limit': 100}
+            resp = self.session.get(f"{self.base_url}/api/sessions", params=params, timeout=10)
+            resp.raise_for_status()
+            data = resp.json()
+            
+            sessions = data.get('sessions', [])
+            all_songs.extend(sessions)
+            
+            # Check if there are more pages
+            if not data.get('more', False):
+                break
+            
+            # Move to next page (assuming offset-based pagination)
+            offset += len(sessions)
+            
+            # Safety check: if we got no results, stop
+            if not sessions:
+                break
+        
+        return all_songs
     
     def get_song(self, song_id: str) -> Dict[str, Any]:
         """Get detailed information about a specific song."""
