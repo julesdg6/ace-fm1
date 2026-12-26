@@ -228,22 +228,30 @@ def _on_convert_all():
         firmware = firmware_map.get(firmware_combo, "stock")
         
         # Get output path from input field, or use default directory
-        output_dir = dpg.get_value("input_midi_output") or str(Path.cwd() / "converted_midi")
-        Path(output_dir).mkdir(parents=True, exist_ok=True)
+        output_field = dpg.get_value("input_midi_output") or str(Path.cwd() / "converted_midi")
         
-        print(f"🔄 Converting {len(track_list.tracks)} tracks to MIDI ({firmware} firmware)")
-        print(f"   Output directory: {output_dir}")
+        # Determine if this is a single-track file conversion or multi-track directory conversion
+        tracks_to_convert = [t for t in track_list.tracks if not t.get('midi_path')]
+        is_single_file = len(tracks_to_convert) == 1 and output_field.lower().endswith('.mid')
+        
+        if is_single_file:
+            # Single track with explicit .mid path - write directly to that file
+            output_path = Path(output_field)
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            print(f"🔄 Converting 1 track to MIDI ({firmware} firmware)")
+            print(f"   Output file: {output_path}")
+        else:
+            # Multiple tracks or no .mid extension - treat as directory
+            output_dir = Path(output_field)
+            output_dir.mkdir(parents=True, exist_ok=True)
+            print(f"🔄 Converting {len(tracks_to_convert)} tracks to MIDI ({firmware} firmware)")
+            print(f"   Output directory: {output_dir}")
         
         converted_count = 0
         error_count = 0
         
-        for i, track in enumerate(track_list.tracks):
+        for i, track in enumerate(tracks_to_convert):
             try:
-                # Skip tracks that already have MIDI data (imported directly)
-                if track.get('midi_path'):
-                    print(f"⏭ Skipping '{track['name']}' - already has MIDI file at {track['midi_path']}")
-                    continue
-                
                 # Decode ABC content from track data
                 abc_content = track['midi_data'].decode('utf-8')
                 
@@ -260,15 +268,19 @@ def _on_convert_all():
                 # Convert to MIDI
                 midi_file = exporter.create_midi(notes, tempo, title=track['name'])
                 
-                # Save MIDI file to output directory with track name
-                safe_name = "".join(c for c in track['name'] if c.isalnum() or c in (' ', '-', '_')).rstrip()
-                output_path = Path(output_dir) / f"{safe_name}.mid"
-                exporter.save(midi_file, output_path)
+                # Save MIDI file - use direct path for single-file, directory+name for multi-track
+                if is_single_file:
+                    final_path = output_path
+                else:
+                    safe_name = "".join(c for c in track['name'] if c.isalnum() or c in (' ', '-', '_')).rstrip()
+                    final_path = output_dir / f"{safe_name}.mid"
+                
+                exporter.save(midi_file, final_path)
                 
                 # Update track with new MIDI path
-                track['midi_path'] = str(output_path)
+                track['midi_path'] = str(final_path)
                 
-                print(f"✓ Converted '{track['name']}' -> {output_path}")
+                print(f"✓ Converted '{track['name']}' -> {final_path}")
                 converted_count += 1
                 
             except Exception as e:
