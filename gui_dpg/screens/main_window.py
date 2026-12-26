@@ -15,6 +15,7 @@ from gui_dpg.components.acemusic_connection import get_ace_connection
 from gui_dpg.components.file_browser import get_file_browser, browse_for_file
 from gui_dpg.components.midi_monitor import get_midi_monitor
 from gui_dpg.components.piano_roll import get_piano_roll
+from gui_dpg.components.channel_mapper import get_channel_mapper
 
 
 def create_main_window():
@@ -95,6 +96,10 @@ def _create_config_panel():
         # Piano Roll tab
         with dpg.tab(label="Piano Roll", tag="tab_piano_roll"):
             _create_piano_roll_tab()
+        
+        # Channel Mapping tab
+        with dpg.tab(label="FM-1 Channels", tag="tab_channel_map"):
+            _create_channel_map_tab()
 
 
 def _on_browse_abc():
@@ -396,6 +401,13 @@ def _create_piano_roll_tab():
     # Use the PianoRoll component for full functionality
     piano_roll = get_piano_roll()
     piano_roll.create_widget()
+
+
+def _create_channel_map_tab():
+    """Create FM-1 Channel Mapping tab using ChannelMapper component."""
+    
+    channel_mapper = get_channel_mapper()
+    channel_mapper.create_widget()
 
 
 def create_actions_panel():
