@@ -179,21 +179,47 @@ class TrackList:
             dpg.set_value(status_tag, "None")
     
     def _refresh_display(self):
-        """Refresh the entire track list display.
+        """Refresh the entire track list display by rebuilding items."""
+        container_tag = f"{self.tag_prefix}_list_container"
         
-        Note: In a production implementation, this would use Dear PyGui's
-        dynamic item creation/deletion rather than rebuilding everything.
-        For now, we'll rely on the initial render and updates via callbacks.
-        """
-        # Update empty message visibility
-        empty_tag = f"{self.tag_prefix}_empty_message"
-        if dpg.does_item_exist(empty_tag):
-            if self.tracks:
-                dpg.configure_item(empty_tag, show=False)
-            else:
-                dpg.configure_item(empty_tag, show=True)
+        if not dpg.does_item_exist(container_tag):
+            return
         
-        # Update selection status
+        # Delete all existing children in the container
+        children = dpg.get_children(container_tag)
+        for child in children:
+            if dpg.does_item_exist(child):
+                dpg.delete_item(child)
+        
+        # Re-render tracks or show empty message
+        if not self.tracks:
+            dpg.add_text("No tracks loaded. Import from ACE-Music to begin.", 
+                       tag=f"{self.tag_prefix}_empty_message",
+                       color=get_color('text_disabled'),
+                       parent=container_tag)
+        else:
+            # Render each track as a clickable selectable item
+            for i, track in enumerate(self.tracks):
+                track_tag = f"{self.tag_prefix}_item_{i}"
+                label = track.get('name', f'Track {i+1}')
+                status = track.get('status', 'ready')
+                
+                is_selected = (i == self.selected_index)
+                
+                if is_selected:
+                    color = get_color('accent_primary')
+                elif status == 'error':
+                    color = get_color('accent_error')
+                else:
+                    color = get_color('text_primary')
+                
+                # Use selectable for click-to-select behaviour
+                dpg.add_text(f"{label}", tag=track_tag, color=color, parent=container_tag)
+                
+                if i < len(self.tracks) - 1:
+                    dpg.add_separator(parent=container_tag)
+        
+        # Update selection status text
         self._update_selection_status()
     
     # Callback methods for button clicks

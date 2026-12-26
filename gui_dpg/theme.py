@@ -133,9 +133,14 @@ def apply_dark_theme():
     
     Call this after dpg.create_context() and before creating widgets.
     Sets up all colors according to design system with comprehensive
-    hover/active/focus states for accessibility.
+    hover/active/focus states for accessibility. Also registers and
+    applies a readable font at proper sizes.
     """
     import dearpygui.dearpygui as dpg
+    
+    # Register fonts at design-system sizes (points → pixels at 96 DPI)
+    # Use Liberation Sans (available on most Linux systems) as Inter substitute
+    _register_fonts(dpg)
     
     with dpg.theme() as global_theme:
         with dpg.theme_component(dpg.mvAll):
@@ -186,6 +191,64 @@ def apply_dark_theme():
             dpg.add_theme_color(dpg.mvThemeCol_ModalWindowDimBg, (0, 0, 0, 128))
     
     dpg.bind_theme(global_theme)
+
+
+# Font file candidates in preference order
+_FONT_CANDIDATES = [
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+    "/usr/share/fonts/liberation/LiberationSans-Regular.ttf",
+    "/usr/share/fonts/TTF/DejaVuSans.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/System/Library/Fonts/Helvetica.ttc",  # macOS fallback
+    "C:/Windows/Fonts/arial.ttf",           # Windows fallback
+]
+
+_font_registry = {}  # tag -> size mapping for reuse
+
+
+def _find_font_file():
+    """Find the first available system font file."""
+    import os
+    for path in _FONT_CANDIDATES:
+        if os.path.exists(path):
+            return path
+    return None
+
+
+def _register_fonts(dpg):
+    """Register fonts at design-system sizes and bind as global.
+    
+    Sizes are in pixels (pt * 96/72 ≈ pt * 1.33).
+    Design system: body=14pt→19px, h2=16pt→21px, h1=20pt→27px, display=24pt→32px
+    """
+    import os
+    font_path = _find_font_file()
+    if not font_path:
+        # No system font found; DPG will use its built-in default
+        return
+    
+    # Register each size variant (DPG requires separate registrations per size)
+    sizes = {
+        'display': 32,   # 24pt
+        'h1': 27,        # 20pt  
+        'h2': 21,        # 16pt
+        'body': 19,      # 14pt (minimum readable)
+        'caption': 16,   # 12pt
+        'small': 13,     # 10pt
+    }
+    
+    for name, size in sizes.items():
+        tag = f"font_{name}_{size}"
+        if not dpg.does_item_exist(tag):
+            try:
+                dpg.add_font(font_path, size, tag=tag)
+                _font_registry[name] = tag
+            except Exception:
+                pass  # Font registration failed; fall back to default
+    
+    # Bind body font as global default so ALL text uses it
+    if 'body' in _font_registry:
+        dpg.add_font_global_fonts(_font_registry['body'])
 
 
 # ============================================================================
