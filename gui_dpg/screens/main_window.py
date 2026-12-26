@@ -138,6 +138,73 @@ def _on_browse_midi_output():
     browse_for_file(file_filter="*.mid", callback=on_file_selected)
 
 
+def _on_clear_fields():
+    """Handle Clear Fields button click - clear input fields."""
+    try:
+        # Clear ABC input field
+        if dpg.does_item_exist("input_abc_content"):
+            dpg.set_value("input_abc_content", "")
+        
+        # Clear MIDI output path field
+        if dpg.does_item_exist("input_midi_output"):
+            dpg.set_value("input_midi_output", "")
+        
+        print("✓ Input fields cleared")
+    except Exception as e:
+        print(f"❌ Error clearing fields: {e}")
+
+
+def _on_save_config():
+    """Handle Save Config button click - save current settings to file."""
+    try:
+        import json
+        from pathlib import Path
+        
+        # Gather current settings
+        config = {
+            'version': 1,
+            'firmware': dpg.get_value("combo_firmware") if dpg.does_item_exist("combo_firmware") else "stock (2ch)",
+            'ace_url': dpg.get_value("ace_url_input") if dpg.does_item_exist("ace_url_input") else "",
+        }
+        
+        # Save to user's home directory
+        config_path = Path.home() / ".ace_fm1_config.json"
+        with open(config_path, 'w') as f:
+            json.dump(config, f, indent=2)
+        
+        print(f"✓ Configuration saved to {config_path}")
+    except Exception as e:
+        print(f"❌ Error saving config: {e}")
+
+
+def _on_load_config():
+    """Handle Load Config button click - load settings from file."""
+    try:
+        import json
+        from pathlib import Path
+        
+        config_path = Path.home() / ".ace_fm1_config.json"
+        
+        if not config_path.exists():
+            print("⚠ No configuration file found")
+            return
+        
+        with open(config_path, 'r') as f:
+            config = json.load(f)
+        
+        # Apply firmware setting
+        if 'firmware' in config and dpg.does_item_exist("combo_firmware"):
+            dpg.set_value("combo_firmware", config['firmware'])
+        
+        # Apply ACE URL if present
+        if 'ace_url' in config and dpg.does_item_exist("ace_url_input"):
+            dpg.set_value("ace_url_input", config['ace_url'])
+        
+        print(f"✓ Configuration loaded from {config_path}")
+    except Exception as e:
+        print(f"❌ Error loading config: {e}")
+
+
 def _on_convert_all():
     """Handle Convert All Tracks button click - convert ABC files to MIDI."""
     try:
@@ -364,7 +431,7 @@ def _create_files_tab():
         style_button(btn_convert, variant="primary")
         
         btn_clear = "btn_clear_files"
-        dpg.add_button(label="Clear Fields", tag=btn_clear, width=100)
+        dpg.add_button(label="Clear Fields", tag=btn_clear, width=100, callback=_on_clear_fields)
         style_button(btn_clear, variant="secondary")
     
     dpg.add_spacer(height=SPACING['lg'])
@@ -473,12 +540,12 @@ def create_actions_panel():
     create_section_header("Configuration", level=2)
     
     btn_save = "btn_save_config"
-    dpg.add_button(label="Save Config", tag=btn_save, width=-1)
+    dpg.add_button(label="Save Config", tag=btn_save, width=-1, callback=_on_save_config)
     style_button(btn_save, variant="primary")
     dpg.add_spacer(height=SPACING['sm'])
     
     btn_load = "btn_load_config"
-    dpg.add_button(label="Load Config", tag=btn_load, width=-1)
+    dpg.add_button(label="Load Config", tag=btn_load, width=-1, callback=_on_load_config)
     style_button(btn_load, variant="secondary")
 
 
