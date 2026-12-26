@@ -291,7 +291,7 @@ class PianoRoll:
             track_list = get_track_list()
             
             if track_list.selected_index < 0:
-                self._set_status("No track selected in Track List")
+                self._set_status("⚠ Click a track in the Track List first, then click this button")
                 return
             
             track = track_list.tracks[track_list.selected_index]
@@ -301,15 +301,15 @@ class PianoRoll:
             import os
             if midi_path and os.path.exists(midi_path):
                 self.load_from_midi_file(midi_path)
-                self._set_status(f"Loaded: {track['name']} ({len(self.notes)} notes)")
+                self._set_status(f"✅ Loaded '{track['name']}' ({len(self.notes)} notes)")
             elif midi_data:
                 self.load_from_midi(midi_data)
-                self._set_status(f"Loaded: {track['name']} ({len(self.notes)} notes)")
+                self._set_status(f"✅ Loaded '{track['name']}' ({len(self.notes)} notes)")
             else:
-                self._set_status("Track has no MIDI data")
+                self._set_status(f"⚠ '{track['name']}' has no MIDI data — import from ACE-Music first")
                 
         except Exception as e:
-            self._set_status(f"Error loading track: {e}")
+            self._set_status(f"❌ Error: {e}")
     
     def _on_zoom_in(self):
         """Handle Zoom In button click."""

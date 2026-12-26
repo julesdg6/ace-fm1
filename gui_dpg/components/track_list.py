@@ -199,9 +199,8 @@ class TrackList:
                        color=get_color('text_disabled'),
                        parent=container_tag)
         else:
-            # Render each track as a clickable selectable item
+            # Render each track as a clickable button that selects it
             for i, track in enumerate(self.tracks):
-                track_tag = f"{self.tag_prefix}_item_{i}"
                 label = track.get('name', f'Track {i+1}')
                 status = track.get('status', 'ready')
                 
@@ -214,8 +213,15 @@ class TrackList:
                 else:
                     color = get_color('text_primary')
                 
-                # Use selectable for click-to-select behaviour
-                dpg.add_text(f"{label}", tag=track_tag, color=color, parent=container_tag)
+                # Use a small button as the clickable track item
+                btn_tag = f"{self.tag_prefix}_btn_{i}"
+                dpg.add_button(
+                    label=label,
+                    tag=btn_tag,
+                    width=-1,
+                    parent=container_tag,
+                    callback=lambda sender, app_data, idx=i: self._on_track_clicked(idx)
+                )
                 
                 if i < len(self.tracks) - 1:
                     dpg.add_separator(parent=container_tag)
@@ -224,6 +230,12 @@ class TrackList:
         self._update_selection_status()
     
     # Callback methods for button clicks
+    def _on_track_clicked(self, index: int):
+        """Handle click on a track item — select it and refresh display."""
+        self.selected_index = index
+        self._refresh_display()
+        print(f"✓ Selected track {index}: {self.tracks[index]['name']}")
+    
     def _on_add_click(self):
         """Handle Add button click."""
         self.add_track()
