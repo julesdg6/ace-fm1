@@ -141,9 +141,9 @@ def _on_browse_midi_output():
 def _on_clear_fields():
     """Handle Clear Fields button click - clear input fields."""
     try:
-        # Clear ABC input field
-        if dpg.does_item_exist("input_abc_content"):
-            dpg.set_value("input_abc_content", "")
+        # Clear ABC file path field
+        if dpg.does_item_exist("input_abc_file"):
+            dpg.set_value("input_abc_file", "")
         
         # Clear MIDI output path field
         if dpg.does_item_exist("input_midi_output"):
