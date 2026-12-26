@@ -284,7 +284,6 @@ class PianoRoll:
             dpg.draw_rectangle(
                 (x, y), (x + width, y + note_height),
                 fill=color,
-                rounding_radius=1,
                 parent=self.drawlist_tag
             )
     

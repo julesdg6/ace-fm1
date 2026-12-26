@@ -122,8 +122,15 @@ class ABCParser:
         # Simple ABC note parsing: pitch (a-g with optional , or ') followed by duration digits
         note_pattern = r"([a-gA-GzZ][\'\',]*)(\d+)"
         
+        current_voice = 0  # Track which voice we're in
+        
         for line in self.body:
             if line.startswith('V:'):
+                # Extract voice identifier and map to index
+                voice_name = line[2:].strip().split()[0] if len(line) > 2 else 'unknown'
+                # Map common voice names to indices
+                voice_map = {'vocal': 0, 'ins': 1, 'melody': 0, 'bass': 1}
+                current_voice = voice_map.get(voice_name.lower(), current_voice + 1)
                 continue
             
             matches = re.finditer(note_pattern, line)
@@ -137,7 +144,8 @@ class ABCParser:
                 notes.append({
                     'pitch': self._abc_pitch_to_midi(pitch_str),
                     'duration': self._abc_duration_to_ticks(duration_str),
-                    'velocity': 100
+                    'velocity': 100,
+                    'voice': current_voice  # Add voice field for channel mapping
                 })
         
         return notes
@@ -181,11 +189,27 @@ class MIDIExporter:
         self.profile = FIRMWARE_PROFILES[firmware]
         self.ticks_per_quarter = 480
 
-    def create_midi(self, notes: List[Dict], tempo: int, title: str = "ACE-Music Export") -> mido.MidiFile:
-        """Create a MIDI file from parsed notes."""
+    def create_midi(self, notes: List[Dict], tempo: int, title: str = "ACE-Music Export", channel_map: Dict[int, int] = None) -> mido.MidiFile:
+        """Create a MIDI file from parsed notes.
+        
+        Args:
+            notes: List of note dicts with pitch, duration, velocity
+            tempo: Tempo in BPM
+            title: Track name for metadata
+            channel_map: Optional dict mapping voice/track index to FM-1 channel (0-indexed).
+                        If None, uses default firmware channel routing.
+        """
         midi = mido.MidiFile(ticks_per_beat=self.ticks_per_quarter)
         
-        channels = [self.profile['channel']] if 'channel' in self.profile else self.profile.get('channels', [1])
+        # Determine channels to use
+        if channel_map is not None:
+            # Use custom channel mapping from GUI
+            channels = sorted(set(channel_map.values()))
+            # Convert to 1-indexed for MIDI (FM-1 uses 0-indexed mtracks)
+            channels = [ch + 1 for ch in channels]
+        else:
+            # Default firmware routing
+            channels = [self.profile['channel']] if 'channel' in self.profile else self.profile.get('channels', [1])
         
         for i, channel in enumerate(channels):
             track = mido.MidiTrack()
@@ -201,7 +225,13 @@ class MIDIExporter:
                 track.append(mido.Message('program_change', channel=channel-1, program=0, time=0))
             
             for j, note in enumerate(notes):
-                target_channel = channels[j % len(channels)]
+                # Determine target channel based on mapping or round-robin
+                if channel_map is not None:
+                    # Map by voice index (assuming notes have 'voice' field or use position)
+                    voice_idx = note.get('voice', j % len(channel_map))
+                    target_channel = channel_map.get(voice_idx, channels[0]) + 1  # Convert to 1-indexed
+                else:
+                    target_channel = channels[j % len(channels)]
                 
                 track.append(mido.Message(
                     'note_on',
@@ -381,6 +411,8 @@ def main():
     play_parser = subparsers.add_parser('play', help='Play MIDI file')
     play_parser.add_argument('midi', type=Path)
     play_parser.add_argument('--analyze', action='store_true', help='Analyze instead of play')
+    play_parser.add_argument('--channel-map', type=str, default=None, 
+                           help='JSON channel mapping (e.g. {"0": 1, "1": 2})')
     
     # serve command (MCP)
     subparsers.add_parser('serve', help='Run as MCP server')
