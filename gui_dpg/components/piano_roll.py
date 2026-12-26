@@ -35,14 +35,13 @@ class PianoRoll:
         # Section header
         create_section_header("Piano Roll", level=1)
         
-        # Main canvas area using drawlist for note rendering
-        with dpg.child_window(tag=f"{self.tag_prefix}_canvas_container", height=-181):
-            # Create a drawlist that fills the child window
-            self.drawlist_tag = dpg.add_drawlist(
-                tag=f"{self.tag_prefix}_drawlist",
-                width=-1,
-                height=-1
-            )
+        # Main canvas area - use a simple child window as the drawing surface
+        # Drawlists work best when they're direct children of windows
+        self.drawlist_tag = dpg.add_drawlist(
+            tag=f"{self.tag_prefix}_drawlist",
+            width=-1,
+            height=300
+        )
         
         dpg.add_separator()
         
@@ -194,22 +193,27 @@ class PianoRoll:
     def render(self):
         """Render all notes onto the drawlist canvas."""
         if not self.drawlist_tag or not dpg.does_item_exist(self.drawlist_tag):
+            print("⚠ Render: drawlist doesn't exist")
             return
         
         # Clear previous drawing
         dpg.delete_item(self.drawlist_tag, children_only=True)
         
         if not self.notes:
+            print("⚠ Render: no notes to draw")
             return
         
         # Get canvas dimensions
         try:
             canvas_rect = dpg.get_item_rect_size(self.drawlist_tag)
             cw, ch = canvas_rect[0], canvas_rect[1]
-        except Exception:
+            print(f"✓ Render: canvas size {cw}x{ch}, {len(self.notes)} notes")
+        except Exception as e:
+            print(f"⚠ Render: failed to get canvas size ({e}), using defaults")
             cw, ch = self.canvas_width, self.canvas_height
         
         if cw <= 0 or ch <= 0:
+            print(f"⚠ Render: invalid canvas dimensions ({cw}, {ch})")
             return
         
         # Calculate layout parameters
