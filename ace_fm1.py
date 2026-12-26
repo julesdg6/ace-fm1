@@ -183,19 +183,27 @@ class ABCParser:
     def _parse_default_length(self) -> int:
         """Parse L: header to get default note length in ticks.
         
+        In ABC notation, L: specifies the default note length as a fraction of a WHOLE note.
+        At TPQ=480, a whole note = 4 * 480 = 1920 ticks.
+        
         Returns:
-            Duration in ticks (480 = quarter note at TPQ=480)
+            Duration in ticks for the default note length
         """
         l_value = self.header.get('L', '1/4')  # Default to quarter note
+        
+        # Whole note duration at TPQ=480 (standard MIDI resolution)
+        ticks_per_quarter = 480
+        whole_note_ticks = 4 * ticks_per_quarter
         
         # Parse "1/8" or "1/4" etc.
         if '/' in l_value:
             num, den = l_value.split('/')
-            # L:1/8 means each unit is 1/8 note = 240 ticks at TPQ=480
-            return int(480 * int(num) / int(den))
+            # L:1/8 means each unit is 1/8 of a whole note = 1920/8 = 240 ticks
+            return int(whole_note_ticks * int(num) / int(den))
         else:
             # Single number like "1" or "8" - treat as denominator of whole note
-            return int(480 * 4 / int(l_value))
+            # L:4 means 1/4 of whole note = quarter note = 480 ticks
+            return int(whole_note_ticks / int(l_value))
 
     def _abc_pitch_to_midi(self, pitch_str: str) -> int:
         """Convert ABC pitch notation to MIDI note number.
